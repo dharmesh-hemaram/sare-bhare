@@ -8,7 +8,7 @@ async function fits(page, context) {
   await page.waitForFunction(() => Math.abs(document.querySelector('.app').getBoundingClientRect().height-(window.visualViewport?.height || innerHeight))<2);
   const result = await page.evaluate(() => {
     const scope = document.querySelector('.modal') || document.querySelector('main');
-    const bad = [...scope.querySelectorAll('button,input')].filter(el => {
+    const bad = [...scope.querySelectorAll('button,input,.player-card,.board-shell')].filter(el => {
       const r=el.getBoundingClientRect(); if(!r.width || !r.height) return false;
       return r.top<0 || r.bottom>(window.visualViewport?.height || innerHeight)+1 || r.left<0 || r.right>innerWidth+1;
     }).map(el=>el.textContent || el.id);

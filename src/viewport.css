@@ -246,3 +246,14 @@ html[data-keyboard='true'] .account-panel input { min-height:36px; }
 html[data-keyboard='true'] .account-panel .button { min-height:36px; padding-block:6px; }
 html[data-keyboard='true'] .form-actions { margin-top:12px; }
 .app .modal-backdrop { bottom:auto; height:min(var(--screen-height,100dvh),100dvh); }
+@media (orientation:landscape) and (max-height:600px) {
+  .app[data-screen='match'] .site-header { flex-basis:44px; min-height:44px; height:44px; padding-block:5px; }
+  .match-page .game-sidebar { grid-template-columns:minmax(0,1fr); }
+  .match-page .game-sidebar > * { min-width:0; }
+  .match-page .turn-card { grid-row:1; grid-column:1; }
+  .match-page .turn-title { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .match-page .players-list { grid-row:2; grid-column:1; grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr)); }
+  .match-page .player-top { flex-wrap:nowrap; }
+  .match-page .match-tools { grid-row:3; grid-column:1; }
+  .match-page .sidebar-actions { grid-row:4; grid-column:1; }
+}
