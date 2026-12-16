@@ -1,0 +1,47 @@
+/* The exact playable graph becomes a network of gently flowing canals. */
+.app[data-theme='water'] {
+  --paper:#edf3ef; --ink:#244b50; --green:#276b77; --muted:#6e8a87;
+  --board-bg:#d5e2d4; --board-line:#398ba2; --board-text:#617f79;
+  --p1:#f2e5c9; --p1-light:#fffaf0; --p2:#c87058; --p2-light:#f3b290;
+  --stone-shadow:0 3px 0 #45696344,0 6px 9px #31594b33;
+}
+.app[data-theme='water'] .board-shell {
+  border-color:#b0c9be;
+  background:radial-gradient(ellipse at 20% 12%,#f7f4de99,transparent 48%),radial-gradient(ellipse at 84% 92%,#8eb9aa55,transparent 50%),#d5e2d4;
+  box-shadow:inset 0 0 0 5px #f4f3df66,0 3px 0 #a6beb2,0 12px 24px #345c4c1c;
+}
+.app[data-theme='water'] .board-shell::before { border-color:#8caf9d44; }
+.app[data-theme='water'] .water-bank { stroke:#809e8c; stroke-width:2.7; stroke-linecap:round; opacity:.5; }
+.app[data-theme='water'] .board-lines .track { stroke:url(#water-channel); stroke-width:1.85; stroke-linecap:round; filter:drop-shadow(0 .15px .12px #31738455); }
+.app[data-theme='water'] .water-current {
+  stroke:#e7ffff; stroke-width:.33; stroke-linecap:round; stroke-dasharray:.45 1.5 1.8 2.5;
+  opacity:.6; animation:canal-current 12s linear infinite;
+}
+.app[data-theme='water'] .point::before { width:8px; height:8px; background:#69c7cb; border:1px solid #448b98; box-shadow:0 0 0 2px #d6e6d7aa; }
+.app[data-theme='water'] .point.legal::before { background:#d2f4ed; border-color:#65a6a5; }
+.app[data-theme='water'] .board-grid:has(.board-stone.selected) .point.legal::before { background:#e6ffff; border-color:#248eaa; box-shadow:0 0 0 4px #65d3d455; }
+.app[data-theme='water'] .point.capture-target::after { border-color:#a74f3d; }
+.app[data-theme='water'] .board-lines .mill-line { stroke:#effffc; stroke-width:.8; filter:drop-shadow(0 0 .6px #107a91); }
+.app[data-theme='water'] .board-stone {
+  border-color:#8b9e895c;
+  background:radial-gradient(ellipse at 30% 22%,var(--stone-light),var(--stone-color) 72%);
+  box-shadow:var(--stone-shadow),inset 0 1px 2px #ffffffbb,inset 0 -2px 3px #5d735433;
+}
+.app[data-theme='water'] .board-stone.selected { outline-color:#268a9c; box-shadow:var(--stone-shadow),0 0 0 7px #80d7d05c; }
+.app[data-theme='water'] .board-stone.in-mill { box-shadow:var(--stone-shadow),0 0 0 4px #c4fff2aa,0 0 18px #50babc88; }
+.app[data-theme='water'] .stone-inner { border-color:#7d947c22; }
+.app[data-theme='water'] .player-avatar[data-player='P1'], .app[data-theme='water'] .reserve-stones i[data-player='P1'] { border:1px solid #adbaa2; }
+.app[data-theme='water'] .turn-card { background:#dceee7; border-color:#bcd9ca; }
+.app[data-theme='water'] .player-card.active { border-color:#77aaa1; }
+.app[data-theme='water'] .point.selected::after { border-color:#328d9d; }
+.theme-preview[data-theme='water'] { border-color:#b5cdbf; background:radial-gradient(ellipse at 25% 20%,#eff2df,#cfdfd1); }
+.theme-preview[data-theme='water']::before { border:3px solid #60bac4; box-shadow:0 0 0 1px #8ab5a6,inset 0 0 0 1px #b7efef; }
+.theme-preview[data-theme='water']::after { height:3px; background:repeating-linear-gradient(90deg,#4baabe 0 5px,#cdfafa 6px 8px,#4baabe 9px 15px); background-size:30px 100%; animation:preview-current 4s linear infinite; }
+.theme-preview[data-theme='water'] .theme-stone { border:1px solid #acbba4; background:radial-gradient(circle at 28% 20%,#fffaf0,#e4d6b4 75%); box-shadow:0 3px 0 #6b857a55,0 4px 7px #3c6b5b33; }
+.theme-preview[data-theme='water'] .theme-stone:last-child { background:radial-gradient(circle at 28% 20%,#f3b290,#c87058 75%); border-color:#bb8168; }
+.theme-pager { margin:6px 0; }
+.theme-pager .text-button { font-size:11px; min-height:30px; }
+@keyframes canal-current { to { stroke-dashoffset:-62.5; } }
+@keyframes preview-current { to { background-position:60px 0; } }
+@media (prefers-reduced-motion:reduce) { .water-current, .theme-preview[data-theme='water']::after { animation:none!important; } }
+@media (max-height:600px) { .theme-pager { margin:2px 0; } .theme-pager .text-button { min-height:24px; font-size:10px; } }

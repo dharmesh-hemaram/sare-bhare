@@ -1,14 +1,14 @@
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     
     steps:
     - name: Checkout
@@ -17,14 +17,23 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: '24'
         cache: 'npm'
         
     - name: Install dependencies
       run: npm ci
       
     - name: Build
-      run: npm run build
+      env:
+        VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        VITE_API_URL: ${{ vars.VITE_API_URL }}
+        VITE_PLATFORM: standalone
+      run: |
+        test -n "$VITE_SUPABASE_URL" || { echo "Set the VITE_SUPABASE_URL repository variable"; exit 1; }
+        test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Set the VITE_SUPABASE_PUBLISHABLE_KEY repository variable"; exit 1; }
+        test -n "$VITE_API_URL" || { echo "Set the VITE_API_URL repository variable"; exit 1; }
+        npm run build
       
     - name: Setup Pages
       uses: actions/configure-pages@v4

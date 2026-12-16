@@ -1,150 +1,83 @@
-# Nine Men's Morris Game - Refactored Architecture
+# Sare Bhare architecture
 
-## 📁 Project Structure
+The browser offers same-device and private online play across three-, six-, nine-, and twelve-stone versions using one deterministic TypeScript rules engine. The visual board, transport, and game rules are independent so the interface and cosmetics can evolve without duplicating gameplay.
 
+## Files and responsibilities
+
+| Area | Responsibility |
+| --- | --- |
+| `shared/game.ts` | Version registry, board graphs, mill lines, notation, initial state, legal destinations, captures, turn completion, results, and stable stone identity |
+| `shared/game.test.ts` | Rule regression cases, including placement-to-movement transitions and Sare Bhare house rules |
+| `src/` | React interface, accessible board controls, local sessions, online room controls, and presentation |
+| `src/lib/api.ts` | Typed HTTP requests and multiplayer session/snapshot contracts |
+| `server/index.ts` | Player/seat authentication, transactional rooms, revision checks, live snapshots, rematch votes, and built-asset serving |
+| `server/storage.ts` | PostgreSQL persistence, temporary development storage, sessions, identities, linking, and outbox |
+| `server/identity.ts` | Supabase identity verification and CrazyGames signature/game-ID verification |
+| `supabase/migrations/` | RLS-protected player, match, action, and linking schema |
+| `server/index.test.ts` | Live HTTP/SSE integration coverage with two authenticated clients |
+| `public/covers/` | Marketing cover artwork |
+| `src/lib/sceneThemes.ts` | Terrain, route, and landing material definitions for all 13 boards |
+| `src/Components/TerrainBoard.tsx` | Lazy-loaded Three.js landscape, shadows, physical routes, and themed landing platforms |
+| `public/themes-3d/` | Theme-picker thumbnails rendered from the actual 3D boards |
+
+## Engine contract
+
+`initialGame(variant)` creates a serializable `GameState` and defaults to the original nine-stone version. `VariantId` is `three`, `six`, `nine`, or `twelve`; `VARIANTS` and `getVariant` supply each graph, reserve count, mill list, and rules. `applyAction(state, player, action)` validates an action and returns a new state without mutating its input. Actions are `place`, `move`, `capture`, and `resign`; selection and hover stay in the browser.
+
+The board ownership array matches the selected graph: 9, 16, or 24 entries. `placed` counts every stone ever placed during that game, including later captures. `stoneIds` parallels the board: placing a stone allocates an identity such as `P1-4`, moving preserves it, and capture removes it. This permits per-stone artwork and future animation without treating a stone's position as its identity.
+
+`capturePending` keeps a mill-maker's turn active until a valid opponent stone is captured. `mill` contains the newly formed line points. Turn completion happens after capture, including a capture earned on the final placement, before any result checks.
+
+Six, Nine, and Twelve preserve the original capture/movement rules: any opposing stone can be captured, adjacency applies at three stones, and a blocked player's turn skips. Fewer than three stones loses only after both reserves have been placed. Three ends immediately on the first mill without a capture phase. Twelve also ends in a draw if all 24 points become occupied without a capture. No automatic repetition or move-count draw has been added.
+
+## Local data flow
+
+```text
+point activation → UI selection or action → shared engine → updated state → board and history
 ```
-src/
-├── Components/           # React components
-│   ├── Board.tsx        # Main game board container
-│   ├── PlayerCard.tsx   # Individual player display
-│   ├── GameStatus.tsx   # Game status and messages
-│   ├── GameBoard.tsx    # SVG game board rendering
-│   └── Board.css        # Styling for all components
-├── constants/           # Game constants and configuration
-│   └── gameConstants.ts # Mill combinations, adjacency map, config
-├── hooks/              # Custom React hooks
-│   └── useGameState.ts # Main game state management hook
-├── types/              # TypeScript type definitions
-│   ├── gameTypes.ts    # Game-specific types
-│   ├── index.ts        # Re-exported common types
-│   ├── NodeData.ts     # Node data interface
-│   └── Player.ts       # Player type definition
-├── utils/              # Utility functions
-│   └── gameLogic.ts    # Pure game logic functions
-└── nodeMap.ts          # Board node positions and layout
+
+The local board is the source of truth. Invalid actions leave it unchanged. Names, sound, hints, and cosmetic choices belong to presentation rather than the rules engine.
+
+## Online data flow
+
+```text
+player action + expected revision + seat token
+    → POST room action
+    → validate seat, connections, revision, and rules
+    → authoritative state
+    → SSE snapshot to both players
 ```
 
-## 🔧 Key Improvements
+Creating a room accepts an optional `variant` validated against the shared registry; an omitted value is `nine`, and unknown values are rejected. Joining cannot change the host's selection. Creating or joining returns a cryptographically random seat token and a public snapshot containing the game's version and match ID. Account-bound seats retain the issuing session's hash and require that session to remain active. Sign-out closes its streams and rejects its room credentials without affecting unrelated devices. PostgreSQL action transactions share-lock the session before applying rules, serializing acceptance against logout. Snapshot player records expose names and connected status, never authentication tokens. The browser retains its own token for reconnection. Fetch-based SSE, action, and rematch requests use a Bearer header. Legacy event query-token authentication remains compatible.
 
-### 1. **Separation of Concerns**
-- **Components**: Pure UI rendering components
-- **Hooks**: State management and side effects
-- **Utils**: Pure functions for game logic
-- **Constants**: Immutable game configuration
-- **Types**: Comprehensive TypeScript definitions
+Each room has two seats. Active event streams determine presence; losing one of several streams for the same seat does not disconnect the other streams. Actions pause while either player is offline. SSE reconnects restore the authoritative snapshot without replaying speculative moves. Stale revisions are rejected and trigger snapshot recovery. UUID request IDs prevent duplicate actions after uncertain network responses. Rematches need both votes, then create a new match while retaining the room/version and advancing revisions.
 
-### 2. **TypeScript Optimization**
-- **Strict typing**: All functions and components properly typed
-- **Readonly arrays**: Immutable data structures where appropriate
-- **Const assertions**: Compile-time constants for better performance
-- **Proper interfaces**: Clear contracts between components
+## Serving and lifecycle
 
-### 3. **State Management**
-- **useReducer**: Centralized state management with actions
-- **Custom hooks**: Encapsulated game logic in reusable hooks
-- **Memoization**: Optimized re-renders with useCallback
+Development runs Vite and the Node server together. Vite serves `/sare-bhare/` and proxies `/api` to port 3001. The built application uses one Node origin: `/sare-bhare/` for static assets and `/api` for rooms. Root `/` redirects to the game.
 
-### 4. **Performance Optimizations**
-- **Component splitting**: Smaller, focused components
-- **Memo-friendly**: Components designed for React.memo optimization
-- **Pure functions**: Game logic separated from React state
-- **Efficient re-renders**: Minimal state updates
+The server bounds JSON bodies, validates names and actions, rejects static path traversal, sends live heartbeats, and cleans disconnected rooms after six hours. A single process supports up to 1,000 rooms. PostgreSQL commits room state, match history, accepted actions, and outbox notifications atomically. Restarting preserves configured database state; connections remain process-local, so multi-instance hosting is not supported. Without a database, development storage is temporary and explicitly reported.
 
-## 🎮 Game Features
+## Verification
 
-### Core Gameplay
-- ✅ **Piece Placement**: Place 9 pieces per player
-- ✅ **Piece Movement**: Move pieces to adjacent positions
-- ✅ **Mill Formation**: Detect and highlight mills
-- ✅ **Piece Removal**: Remove opponent pieces after mills
-- ✅ **Win Conditions**: Win when opponent has ≤2 pieces
-- ✅ **Auto-skip**: Skip turn when no valid moves
+`npm run lint`, `npm run check:server`, `npm test`, and `npm run build` are independent checks. The CI workflow runs them on Node 24. The server integration tests bind temporary localhost ports and require permission to open local sockets in restricted environments.
 
-### Visual Features
-- ✅ **Player Cards**: Interactive player status display
-- ✅ **Mill Highlighting**: Animated mill node highlighting
-- ✅ **Piece Selection**: Visual feedback for selected pieces
-- ✅ **Winner Animation**: Celebration effects for winners
-- ✅ **Game Status**: Real-time game state information
+## Physical board presentation
 
-## 🏗️ Architecture Patterns
+A fixed orthographic camera projects the ground plane onto the same point coordinates used by HTML buttons and stable coin elements. All 3-, 6-, 9-, and 12-stone routes come from the selected version’s exact adjacency graph. Procedural scenery has ground and projected-height clearance from every route and landing. Mountain rivers use wooden docks; volcanic channels use basalt pads; grass and rocks use stone landings; forests use tree stumps; beach paths use sand islands; city roads use plazas. The four original material themes use raised inlays and pedestals.
 
-### 1. **Custom Hook Pattern**
-```typescript
-const { gameState, nodes, actions } = useGameState(initialNodes);
-```
-Encapsulates all game logic in a reusable hook with clear API.
+Scene themes are independent of the rules and network state. The renderer rebuilds only for theme or board-version changes. Static scenes render on resize; water, lava, and ocean shaders animate at a capped frame rate, pause while the page is hidden, and stop under reduced-motion preferences. Pixel ratio is capped at 1.6. Meshes, textures, renderer resources, and the WebGL context are released on teardown. Accessible HTML hit targets and keyboard navigation remain active above the scene. The existing SVG board is retained if WebGL is unavailable.
 
-### 2. **Action-Based State Management**
-```typescript
-dispatch({ type: 'PLACE_PIECE', payload: { nodeId, updatedNodes } });
-```
-Predictable state updates through well-defined actions.
+## Physical pieces and movement
 
-### 3. **Pure Component Pattern**
-```typescript
-export const PlayerCard: React.FC<PlayerCardProps> = ({ ... }) => {
-  // Pure rendering logic only
-};
-```
-Components receive props and render UI without side effects.
+`src/lib/PieceModels.ts` builds true Three.js discs and articulated cat, robot, human, bird, and skull figurines on colored plinths. `pieceMotion.ts` contains pure family-specific placement, movement, and capture poses. `PieceLayer.ts` associates actors with authoritative stable stone IDs, rebases interrupted moves, releases captured models, and clears animations on a reset. Cosmetic style switches rebuild models without touching rules or state. Reduced motion snaps directly to the authoritative landing.
 
-### 4. **Utility Function Pattern**
-```typescript
-export const checkMillFormation = (
-  nodes: readonly NodeData[],
-  playerId: number,
-  currentPlayer: Player
-): MillFormationResult => { ... }
-```
-Testable, pure functions for game logic.
+The lazy terrain renderer syncs the piece layer separately from the terrain, so moves do not rebuild scenery. Its capped scheduler wakes for piece motion or selection, pauses when hidden, and renders static scenes only when needed. Model geometry is cached across actors; material opacity is per actor so a capture cannot fade another piece. HTML buttons still own pointer, touch, and keyboard input. Actual rendered model pairs populate the appearance picker under `public/pieces-3d/`.
 
-## 🔄 Data Flow
+## Audio presentation
 
-1. **User Interaction** → `handleNodeClick` in Board.tsx
-2. **Action Dispatch** → Appropriate action handler in useGameState
-3. **State Update** → gameReducer processes action
-4. **Effect Triggers** → useEffect hooks handle side effects
-5. **Component Re-render** → Components receive new props
-6. **UI Update** → Visual changes reflected in game board
+`soundScore.ts` derives cues from consecutive accepted revisions and generates deterministic layered score data. `GameAudio.ts` synthesizes tones and filtered noise through a shared, gesture-unlocked context, gain and compressor; `useGameAudio.ts` manages stored preference, visibility and state observation. Both online seats hear the same live action using their independently selected cosmetics. Selection is local. Duplicate/presence snapshots, restores, resets and missed-action catch-up remain silent. Mute cancels voices; backgrounding suspends audio. See [audio](docs/AUDIO.md).
 
-## 📈 Benefits of Refactoring
+## Release preparation
 
-### Development Benefits
-- **Maintainability**: Easier to modify and extend
-- **Testability**: Pure functions are easy to unit test
-- **Readability**: Clear separation of concerns
-- **Type Safety**: Comprehensive TypeScript coverage
-- **Reusability**: Components and hooks can be reused
-
-### Performance Benefits
-- **Smaller Bundles**: Tree-shaking friendly structure
-- **Faster Re-renders**: Optimized component updates
-- **Memory Efficiency**: Proper cleanup and memoization
-- **Better UX**: Smooth animations and interactions
-
-### Code Quality Benefits
-- **Consistent Patterns**: Standardized architecture
-- **Error Handling**: Better error boundaries and validation
-- **Documentation**: Self-documenting code structure
-- **Scalability**: Easy to add new features
-
-## 🧪 Testing Strategy
-
-The refactored architecture makes testing much easier:
-
-- **Unit Tests**: Test pure functions in `utils/gameLogic.ts`
-- **Hook Tests**: Test `useGameState` with React Testing Library
-- **Component Tests**: Test individual components in isolation
-- **Integration Tests**: Test complete user workflows
-
-## 🚀 Future Enhancements
-
-The new architecture makes it easy to add:
-- **AI Player**: Implement computer opponent
-- **Game History**: Add undo/redo functionality
-- **Save/Load**: Persist game state
-- **Multiplayer**: Network gameplay support
-- **Themes**: Multiple visual themes
-- **Sound Effects**: Audio feedback
-- **Animations**: Enhanced visual effects
+The Dockerfile builds with Node 24 and runs one unprivileged room process. Standard Node hosting uses the same `npm run build` / `npm start` path. Production requires database configuration. `npm run test:release` owns an isolated server explicitly using temporary storage. CI installs Chromium and runs that suite after lint, server type checking and Node tests. Public hosting is a separate step; no push triggers a deployment. See [backend setup](docs/BACKEND.md) and [deployment](docs/DEPLOYMENT.md).

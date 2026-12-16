@@ -1,0 +1,13 @@
+/* The HTML coins remain as a fallback; the scene owns the physical character pieces. */
+.board-grid:has(.terrain-scene[data-ready='true'][data-pieces-ready='true']) .board-stone { opacity:0!important; animation:none!important; pointer-events:none; }
+.board-grid:has(.terrain-scene[data-pieces-ready='true']) .point { width:14%; max-width:none; }
+.board-grid:has(.terrain-scene[data-ready='true']) .point.selected::after { border:1px solid #f2e3a6; background:none; box-shadow:0 0 0 1px #50715277; }
+.coin-preview.piece-preview { background-size:contain; background-position:center; background-repeat:no-repeat; }
+.coin-preview.piece-preview .sample-coin { visibility:hidden; }
+.board-grid:has(.terrain-scene[data-pieces-ready='true']) .point.occupied { width:16%; }
+@media (max-width:800px) and (orientation:portrait), (max-height:600px) {
+  .match-page .turn-card.complete { display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:7px; }
+  .match-page .turn-card.complete .turn-title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .match-page .turn-card.complete .turn-copy { display:none; }
+  .match-page .turn-card.complete .button { flex:none; font-size:10px; min-height:30px; margin:0; padding:5px 7px; }
+}

@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+dist
+dist-ssr
+*.log
+.env
+.env.*
+*.local
+.DS_Store
+.vscode
+.idea

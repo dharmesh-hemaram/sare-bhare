@@ -1,0 +1,121 @@
+/* Environmental boards use decorative vector textures; the game graph stays exact. */
+.app[data-theme='grass'] { --paper:#edf2e4; --board-bg:#99b477; --board-line:#dde6b4; --board-text:#62716b; --p1:#eef0d9; --p1-light:#fff9e7; --p2:#c58061; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='grass'] .board-shell { background-color:#99b477; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M12%2028v-10m0%208-5-5m5%202%205-7M40%2048V36m0%209-5-5m5%202%206-5%22%20fill%3D%22none%22%20stroke%3D%22%23315d31%22%20stroke-width%3D%221.4%22%20opacity%3D%22.16%22%2F%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#dde6b480; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='grass'] .board-shell::before { border-color:#dde6b450; }
+.app[data-theme='grass'] .board-lines .track { stroke:#dde6b4; stroke-width:.65; }
+.theme-preview[data-theme='grass'] { background-color:#99b477; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M12%2028v-10m0%208-5-5m5%202%205-7M40%2048V36m0%209-5-5m5%202%206-5%22%20fill%3D%22none%22%20stroke%3D%22%23315d31%22%20stroke-width%3D%221.4%22%20opacity%3D%22.16%22%2F%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#dde6b480; }
+.theme-preview[data-theme='grass']::before { border-color:#dde6b4; }
+.theme-preview[data-theme='grass']::after { background:#dde6b4; }
+.theme-preview[data-theme='grass'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#eef0d9); border:1px solid #71847755; }
+.theme-preview[data-theme='grass'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#c58061); }
+.app[data-theme='trees'] { --paper:#f0f1df; --board-bg:#d8dfb2; --board-line:#7f9b5f; --board-text:#62716b; --p1:#f6eacf; --p1-light:#fff9e7; --p2:#bd725b; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='trees'] .board-shell { background-color:#d8dfb2; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M20%2030v10%22%20stroke%3D%22%23705234%22%20stroke-width%3D%222%22%20opacity%3D%22.2%22%2F%3E%3Cg%20fill%3D%22%2370974d%22%20opacity%3D%22.19%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2210%22%2F%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2226%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%2226%22%20r%3D%228%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#7f9b5f80; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='trees'] .board-shell::before { border-color:#7f9b5f50; }
+.app[data-theme='trees'] .board-lines .track { stroke:#7f9b5f; stroke-width:.65; }
+.theme-preview[data-theme='trees'] { background-color:#d8dfb2; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M20%2030v10%22%20stroke%3D%22%23705234%22%20stroke-width%3D%222%22%20opacity%3D%22.2%22%2F%3E%3Cg%20fill%3D%22%2370974d%22%20opacity%3D%22.19%22%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%2220%22%20r%3D%2210%22%2F%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2226%22%20r%3D%228%22%2F%3E%3Ccircle%20cx%3D%2227%22%20cy%3D%2226%22%20r%3D%228%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#7f9b5f80; }
+.theme-preview[data-theme='trees']::before { border-color:#7f9b5f; }
+.theme-preview[data-theme='trees']::after { background:#7f9b5f; }
+.theme-preview[data-theme='trees'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#f6eacf); border:1px solid #71847755; }
+.theme-preview[data-theme='trees'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#bd725b); }
+.app[data-theme='mountains'] { --paper:#ebf0f0; --board-bg:#adc1c4; --board-line:#526f7b; --board-text:#62716b; --p1:#faf2dc; --p1-light:#fff9e7; --p2:#c87d6c; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='mountains'] .board-shell { background-color:#adc1c4; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22m6%2046%2020-30%2022%2030Zm24-2%2015-24%2015%2024Z%22%20fill%3D%22%235a7c87%22%20opacity%3D%22.14%22%2F%3E%3Cpath%20d%3D%22m21%2024%205-8%207%2010-5-3-3%203Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.3%22%2F%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#526f7b80; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='mountains'] .board-shell::before { border-color:#526f7b50; }
+.app[data-theme='mountains'] .board-lines .track { stroke:#526f7b; stroke-width:.65; }
+.theme-preview[data-theme='mountains'] { background-color:#adc1c4; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22m6%2046%2020-30%2022%2030Zm24-2%2015-24%2015%2024Z%22%20fill%3D%22%235a7c87%22%20opacity%3D%22.14%22%2F%3E%3Cpath%20d%3D%22m21%2024%205-8%207%2010-5-3-3%203Z%22%20fill%3D%22%23fff%22%20opacity%3D%22.3%22%2F%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#526f7b80; }
+.theme-preview[data-theme='mountains']::before { border-color:#526f7b; }
+.theme-preview[data-theme='mountains']::after { background:#526f7b; }
+.theme-preview[data-theme='mountains'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#faf2dc); border:1px solid #71847755; }
+.theme-preview[data-theme='mountains'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#c87d6c); }
+.app[data-theme='rocks'] { --paper:#eeefeb; --board-bg:#bdc1b7; --board-line:#68766e; --board-text:#62716b; --p1:#ede6d1; --p1-light:#fff9e7; --p2:#b77355; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='rocks'] .board-shell { background-color:#bdc1b7; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22m9%2015%2012-5%2013%2010-4%2013-16%201-8-9Zm31%2032%2012-4%207%2010-6%207-14-4Z%22%20fill%3D%22none%22%20stroke%3D%22%23626f62%22%20stroke-width%3D%221.2%22%20opacity%3D%22.16%22%2F%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#68766e80; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='rocks'] .board-shell::before { border-color:#68766e50; }
+.app[data-theme='rocks'] .board-lines .track { stroke:#68766e; stroke-width:.65; }
+.theme-preview[data-theme='rocks'] { background-color:#bdc1b7; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22m9%2015%2012-5%2013%2010-4%2013-16%201-8-9Zm31%2032%2012-4%207%2010-6%207-14-4Z%22%20fill%3D%22none%22%20stroke%3D%22%23626f62%22%20stroke-width%3D%221.2%22%20opacity%3D%22.16%22%2F%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#68766e80; }
+.theme-preview[data-theme='rocks']::before { border-color:#68766e; }
+.theme-preview[data-theme='rocks']::after { background:#68766e; }
+.theme-preview[data-theme='rocks'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#ede6d1); border:1px solid #71847755; }
+.theme-preview[data-theme='rocks'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#b77355); }
+.app[data-theme='beach'] { --paper:#f5f1e5; --board-bg:#e9d8b1; --board-line:#6db9c7; --board-text:#62716b; --p1:#fff2d7; --p1-light:#fff9e7; --p2:#d28266; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='beach'] .board-shell { background-color:#e9d8b1; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22%23aa8b5e%22%20opacity%3D%22.14%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%228%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2243%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2237%22%20r%3D%22.6%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M50%2010q8-5%2010%203m-12%203q8-5%2012%203%22%20stroke%3D%22%23ae9872%22%20fill%3D%22none%22%20opacity%3D%22.16%22%2F%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#6db9c780; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='beach'] .board-shell::before { border-color:#6db9c750; }
+.app[data-theme='beach'] .board-lines .track { stroke:#6db9c7; stroke-width:.65; }
+.theme-preview[data-theme='beach'] { background-color:#e9d8b1; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22%23aa8b5e%22%20opacity%3D%22.14%22%3E%3Ccircle%20cx%3D%2210%22%20cy%3D%2218%22%20r%3D%221%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%228%22%20r%3D%22.7%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2243%22%20r%3D%221.3%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2237%22%20r%3D%22.6%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M50%2010q8-5%2010%203m-12%203q8-5%2012%203%22%20stroke%3D%22%23ae9872%22%20fill%3D%22none%22%20opacity%3D%22.16%22%2F%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#6db9c780; }
+.theme-preview[data-theme='beach']::before { border-color:#6db9c7; }
+.theme-preview[data-theme='beach']::after { background:#6db9c7; }
+.theme-preview[data-theme='beach'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#fff2d7); border:1px solid #71847755; }
+.theme-preview[data-theme='beach'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#d28266); }
+.app[data-theme='forest'] { --paper:#e6eee6; --board-bg:#204d3c; --board-line:#a6bb76; --board-text:#bbcca0; --p1:#f0e5cb; --p1-light:#fff9e7; --p2:#b8695d; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='forest'] .board-shell { background-color:#204d3c; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22%23092e25%22%20opacity%3D%22.23%22%3E%3Cpath%20d%3D%22m8%2040%2010-21%2010%2021Zm25%206%2013-27%2013%2027Z%22%2F%3E%3Cpath%20d%3D%22M16%2036h4v13h-4m28-7h4v14h-4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#a6bb7680; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='forest'] .board-shell::before { border-color:#a6bb7650; }
+.app[data-theme='forest'] .board-lines .track { stroke:#a6bb76; stroke-width:.9; }
+.theme-preview[data-theme='forest'] { background-color:#204d3c; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22%23092e25%22%20opacity%3D%22.23%22%3E%3Cpath%20d%3D%22m8%2040%2010-21%2010%2021Zm25%206%2013-27%2013%2027Z%22%2F%3E%3Cpath%20d%3D%22M16%2036h4v13h-4m28-7h4v14h-4%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#a6bb7680; }
+.theme-preview[data-theme='forest']::before { border-color:#a6bb76; }
+.theme-preview[data-theme='forest']::after { background:#a6bb76; }
+.theme-preview[data-theme='forest'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#f0e5cb); border:1px solid #71847755; }
+.theme-preview[data-theme='forest'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#b8695d); }
+.app[data-theme='buildings'] { --paper:#edf0f0; --board-bg:#d1d9d8; --board-line:#647b84; --board-text:#62716b; --p1:#f7ecd5; --p1-light:#fff9e7; --p2:#b97760; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='buildings'] .board-shell { background-color:#d1d9d8; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22%239babae%22%20stroke%3D%22%23f2f3e9%22%20stroke-width%3D%221%22%20opacity%3D%22.35%22%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%2218%22%20height%3D%2224%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%228%22%20width%3D%2224%22%20height%3D%2215%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%2230%22%20width%3D%2218%22%20height%3D%2226%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2238%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#647b8480; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='buildings'] .board-shell::before { border-color:#647b8450; }
+.app[data-theme='buildings'] .board-lines .track { stroke:#647b84; stroke-width:.9; }
+.theme-preview[data-theme='buildings'] { background-color:#d1d9d8; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cg%20fill%3D%22%239babae%22%20stroke%3D%22%23f2f3e9%22%20stroke-width%3D%221%22%20opacity%3D%22.35%22%3E%3Crect%20x%3D%227%22%20y%3D%227%22%20width%3D%2218%22%20height%3D%2224%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%228%22%20width%3D%2224%22%20height%3D%2215%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%2230%22%20width%3D%2218%22%20height%3D%2226%22%20rx%3D%222%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2238%22%20width%3D%2217%22%20height%3D%2217%22%20rx%3D%222%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#647b8480; }
+.theme-preview[data-theme='buildings']::before { border-color:#647b84; }
+.theme-preview[data-theme='buildings']::after { background:#647b84; }
+.theme-preview[data-theme='buildings'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#f7ecd5); border:1px solid #71847755; }
+.theme-preview[data-theme='buildings'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#b97760); }
+.app[data-theme='lava'] { --paper:#efede9; --board-bg:#34363b; --board-line:#f39948; --board-text:#bbcca0; --p1:#95c4ce; --p1-light:#fff9e7; --p2:#f0a255; --p2-light:#e9b095; --stone-shadow:0 3px 0 #20332c44,0 5px 8px #173b3229; }
+.app[data-theme='lava'] .board-shell { background-color:#34363b; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22m0%2014%2016%202%2012-9%2018%2011%2018-2M14%2064l5-19%2012-8-4-15M44%2064l-4-18%2010-12%2014%202%22%20stroke%3D%22%23171e23%22%20fill%3D%22none%22%20stroke-width%3D%222%22%20opacity%3D%22.4%22%2F%3E%3C%2Fsvg%3E"); background-size:64px 64px; border-color:#f3994880; box-shadow:inset 0 0 0 5px #f3f1d91a,0 3px 0 #243e3b44,0 12px 25px #243e3b20; }
+.app[data-theme='lava'] .board-shell::before { border-color:#f3994850; }
+.app[data-theme='lava'] .board-lines .track { stroke:#f39948; stroke-width:.65; }
+.theme-preview[data-theme='lava'] { background-color:#34363b; background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22m0%2014%2016%202%2012-9%2018%2011%2018-2M14%2064l5-19%2012-8-4-15M44%2064l-4-18%2010-12%2014%202%22%20stroke%3D%22%23171e23%22%20fill%3D%22none%22%20stroke-width%3D%222%22%20opacity%3D%22.4%22%2F%3E%3C%2Fsvg%3E"); background-size:48px; border-color:#f3994880; }
+.theme-preview[data-theme='lava']::before { border-color:#f39948; }
+.theme-preview[data-theme='lava']::after { background:#f39948; }
+.theme-preview[data-theme='lava'] .theme-stone { background:radial-gradient(circle at 30% 20%,#fff9e9,#95c4ce); border:1px solid #71847755; }
+.theme-preview[data-theme='lava'] .theme-stone:last-child { background:radial-gradient(circle at 30% 20%,#efbd94,#f0a255); }
+
+.app[data-theme='lava'] .water-bank { stroke:#171e23; stroke-width:3.6; }
+.app[data-theme='lava'] .board-lines .track { stroke:#ee8036; stroke-width:2; filter:drop-shadow(0 0 .8px #fa6c2d); }
+.app[data-theme='lava'] .water-current { stroke:#ffe4a1; stroke-width:.5; stroke-dasharray:1.8 3 .6 2; animation:canal-current 8s linear infinite; opacity:.85; }
+.app[data-theme='lava'] .point::before { background:#ffaa55; border-color:#ffd294; }
+.app[data-theme='lava'] .point.legal::before { background:#ffdc85; border-color:#fff0b3; box-shadow:0 0 9px #fb843a99; }
+.app[data-theme='lava'] .board-monogram { color:#f0ad70; }
+.app[data-theme='forest'] .point::before { background:#b2bc80; border-color:#cfdbad; }
+.app[data-theme='forest'] .point.legal::before { background:#e1e9bd; border-color:#d5e8b1; }
+.app[data-theme='forest'] .board-monogram { color:#b7cba4; }
+.app[data-theme='beach'] .board-shell { background-image:radial-gradient(ellipse at -10% 110%,#62bbc2 0%,#bbe0cf 21%,transparent 29%); }
+.app[data-theme='beach'] .board-lines .track { stroke:#59afbe; stroke-width:.85; }
+.app[data-theme='buildings'] .board-lines .track { stroke:#526c78; stroke-width:1.1; stroke-linecap:round; }
+.style-tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; border-radius:7px; background:#c2cbb82b; padding:4px; }
+.style-tabs button { border:1px solid transparent; border-radius:4px; background:none; color:inherit; min-height:34px; font-size:12px; }
+.style-tabs button.active { border-color:#a6ad8a66; background:#fff9e4b0; color:#5c694a; }
+.style-tabs span { opacity:.55; font-size:10px; margin-left:4px; }
+.coin-preview { display:flex; align-items:center; justify-content:center; gap:18px; height:62px; margin:4px 0 10px; background:#bccbbb22; border-radius:5px; }
+.sample-coin { position:relative; display:block; width:38px; height:38px; border-radius:50%; border:1px solid #57715a55; background:radial-gradient(circle at 28% 20%,#fff8df,#c7c5a5); box-shadow:0 3px 0 #53685644,0 5px 8px #173b3222; }
+.sample-coin[data-player='P2'] { background:radial-gradient(circle at 28% 20%,#eac19a,#c2785c); }
+.coin-art { position:absolute; inset:18%; width:64%; height:64%; color:#fff4d9; pointer-events:none; filter:drop-shadow(0 1px 0 #17333e88); }
+.sample-coin[data-player='P1'] .coin-art { color:#526345; filter:none; }
+.app[data-theme='manuscript'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='water'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='grass'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='trees'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='mountains'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='rocks'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='beach'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='forest'] .board-stone[data-player='P1'] .coin-art,
+.app[data-theme='buildings'] .board-stone[data-player='P1'] .coin-art { color:#58644c; filter:none; }
+.board-stone.selected .motif-animal { animation:coin-greet 1.4s ease-in-out infinite; }
+.board-stone.selected .robot-eyes { animation:robot-blink 3s step-end infinite; }
+.board-stone.selected .bird-wing { transform-origin:16px 18px; animation:bird-flutter 1.3s ease-in-out infinite; }
+@keyframes coin-greet { 0%,100% { rotate:-5deg; } 50% { rotate:5deg; } }
+@keyframes robot-blink { 0%,90%,100% { opacity:1; } 95% { opacity:.15; } }
+@keyframes bird-flutter { 0%,100% { rotate:0deg; } 50% { rotate:-12deg; } }
+@media (max-height:600px) {
+  .style-tabs button { min-height:28px; font-size:11px; }
+  .coin-preview { height:42px; margin-bottom:5px; gap:12px; }
+  .sample-coin { width:30px; height:30px; }
+  .theme-pager { margin:0; }
+  .app .modal:has(.style-tabs) { padding:12px; }
+  .app .modal:has(.style-tabs) .modal-header { margin-bottom:6px; }
+  .app .modal:has(.style-tabs) .theme-grid { margin-block:8px; }
+}
+@media (prefers-reduced-motion:reduce) { .coin-art,.bird-wing,.robot-eyes { animation:none!important; } }
+.app[data-coin-style]:not([data-coin-style='classic']) .board-stone { width:9%; max-width:52px; }

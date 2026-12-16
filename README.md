@@ -1,69 +1,104 @@
-# React + TypeScript + Vite
+# Sare Bhare
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+**A board. A friend. Your next move.**
 
-Currently, two official plugins are available:
+Sare Bhare is a two-player Morris strategy game for phones, tablets, and computers. Place equal pieces, form lines of three, capture, and plan the next trap. Play together on one device or invite a friend to a private online room.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+![Sare Bhare board and pieces](public/brand/sare-bhare-icon.png)
 
-## Expanding the ESLint configuration
+The prototype includes four board versions, 13 miniature 3D worlds, and six independent piece styles. Cats bound, robots march, people walk, birds flap, and skulls hover; classic coins glide. Cosmetic choices never change a piece's abilities.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Play locally
 
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Use **Node.js 24 or newer**:
 
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Open [localhost:5173/sare-bhare/](http://localhost:5173/sare-bhare/). This starts Vite on port 5173 and the room server on port 3001, with `/api` forwarded automatically.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+1. First visit: choose a guest name or continue as Guest. Open Account for email magic-link sign-in when Supabase is configured. Google and Apple are deferred.
+2. Setup: choose Same device or Online room, a version, and player names.
+3. Play: the screen focuses on the board, turn, and reserves. The version stays fixed until New game; cancelling setup preserves the current match.
 
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+All three screens fit the viewport without page scrolling. Help, appearance, and move history use paginated overlays. Tap or click a point to play. Keyboard players use Tab to reach the board, arrow keys to move focus, Enter/Space to activate, and Escape to clear selection.
+
+## Invite a friend
+
+Choose Online room, create a room, and share the link or six-character code. Your friend joins the host's chosen version. The authoritative server validates both players' actions. Play pauses if either player disconnects, and both players must agree to a rematch.
+
+Refresh the original tab to restore your seat, or use Account > Find my rooms from a linked device. A room code alone cannot reclaim an occupied seat. With Supabase configured, committed matches survive server restarts. Without database configuration, local development uses temporary in-memory rooms.
+
+See [multiplayer MVP setup](docs/BACKEND.md) for Supabase migrations, Google/Apple/email configuration, linking codes, CrazyGames builds, and Node hosting. No external project or hosting account is created automatically.
+
+For devices on the same Wi-Fi, use the host computer's LAN address instead of `localhost`, for example `http://192.168.1.20:5173/sare-bhare/`. A localhost invite works only on the host computer. Public online play requires the hosted Node service described in [deployment](docs/DEPLOYMENT.md).
+
+## How to play
+
+| Version | Board | Pieces per side | Goal |
+| --- | --- | --- | --- |
+| Three | Nine-point grid with marked diagonals | 3 | First line of three wins; no captures |
+| Six | Two squares, 16 points | 6 | Make mills and capture |
+| Nine | Three squares, 24 points | 9 | Make mills and capture |
+| Twelve | 24 points with corner diagonals | 12 | Make mills and capture; an uncaptured full board draws |
+
+Six, Nine, and Twelve use the established Sare Bhare rules:
+
+1. Take turns placing one piece on any empty point. Player one starts.
+2. Three of your pieces along a complete marked line form a **mill**. Capture one opposing piece, including a piece in an opposing mill. Two mills made in one action still earn one capture.
+3. After both reserves are placed, select a piece and move it to an adjacent empty point connected by a line. Pieces never fly, including when only three remain.
+4. Complete a pending capture before the next move. Breaking and later reforming a mill earns another capture.
+5. After placement, fewer than three pieces loses. A blocked player skips their turn.
+
+Three ends on its first mill. If neither player wins during placement, move along connected lines. Twelve checks for a full-board draw after resolving any capture owed by the final placement. The presets share Sare Bhare house rules and do not claim strict tournament Morris rules. Repetition and move counts do not automatically draw. See [game design and exact rule choices](docs/GAME_DESIGN.md).
+
+## Appearance and audio
+
+Board & stones offers independent board and piece selectors. Terrain includes mountains and rivers, volcanic lava, grass and stepping stones, forests and trails, beach and sand routes, city roads, and four classic material boards. Every landing fits its terrain. Piece choices are Classic coins, Animals, Robots, Humans, Birds, and Skulls. Ownership stays visible on the colored bases.
+
+The sound button enables audio and remembers your choice. Material taps, character footsteps/wingbeats/servos, mills, captures, and results have separate short cues. Both online players hear accepted live actions; restored or duplicate snapshots stay silent. Audio is generated locally with Web Audio. Browser gesture requirements apply, and a muted game remains fully playable. Reduced motion settles models and shortens movement sounds. A 2D fallback remains available if WebGL cannot initialize.
+
+## Build and run the complete app
+
+```sh
+npm run build
+npm start
 ```
+
+Open [localhost:3001/sare-bhare/](http://localhost:3001/sare-bhare/). One Node service now serves the built game and online API. `PORT` sets its port; `HOST` defaults to `0.0.0.0`. `GET /api/health` returns the service health. Development assumes the backend port is 3001 unless Vite's proxy is also changed.
+
+See [deployment](docs/DEPLOYMENT.md) for standard Node hosting, the included Dockerfile, HTTPS/SSE proxy configuration, and rollout behavior. GitHub Pages supports the static same-device game only. Its deployment workflow is manual; pushing this branch does not publish a release.
+
+## Verify
+
+```sh
+npm run lint
+npm run check:server
+npm test
+npm run build
+```
+
+`npm test` covers rules, authenticated HTTP/SSE rooms, 120 seeded simulations, real 3D models, animation lifecycles, and audio transitions. With Google Chrome installed and `npm run dev` running, `npm run test:browser` exercises all 24 piece/version combinations, all 13 themes, online play, viewport fit, and audio. `npm run test:release` builds and tests an isolated production service instead. Set `BROWSER_CHANNEL=chromium` after installing Playwright's bundled browser if needed.
+
+CI runs the static checks, Node tests, and production browser suite. Browser testing uses Chrome/Chromium with emulated mobile/touch viewports; physical mobile performance remains part of public playtesting. See [3D verification](docs/3D_PIECES_TESTING.md) and [audio verification](docs/AUDIO.md).
+
+## Project structure
+
+| Path | Responsibility |
+| --- | --- |
+| `shared/game.ts` | Pure rules, board graphs, variants, stable piece IDs |
+| `server/index.ts` | Authoritative private rooms, validation, live snapshots, static serving |
+| `src/Components/` | Setup, accessible board, 3D terrain and pieces |
+| `src/lib/` | Models, motion, themes, audio, transport |
+| `tests/` | Simulations, model/audio checks, browser and release suites |
+| `public/` | Branding, cover artwork, rendered theme/piece previews |
+
+See [architecture](ARCHITECTURE.md) for implementation contracts. The MVP adds shared identities and persistent matches while retaining a single realtime process. Public matchmaking, rankings, purchases, and social features remain deferred.
+
+## Contributions and license
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting an issue or pull request. **Copyright © 2025–2026 Dharmesh Hemaram. All rights reserved.** This is proprietary software with limited permission to develop and submit contributions under [LICENSE](LICENSE); general reuse, redistribution, separate hosting, and commercialization require written permission. Third-party dependencies retain their own licenses; browser notices are included in `public/third-party-notices.txt`.
+
+The repository is currently public. [GitHub's platform terms permit viewing and forking public repositories](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository), even when a project has restrictive licensing. Those platform permissions do not make this project open source or grant general reuse rights.

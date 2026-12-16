@@ -1,0 +1,56 @@
+Sare Bhare Proprietary License — Contribution Permission
+
+Copyright (c) 2025–2026 Dharmesh Hemaram. All rights reserved.
+
+1. Scope and ownership
+
+This license covers the original Sare Bhare source code, documentation, artwork,
+3D models, sound designs, and other project materials in this repository, to the
+extent that the copyright holder owns rights in those materials (the "Project").
+The Project is proprietary; publishing its source does not make it open source.
+No ownership of traditional Morris game rules, general ideas, or third-party
+materials is claimed.
+
+2. Limited permission to contribute
+
+You may inspect the Project and make the copies and modifications necessary to
+develop, test locally, and submit a contribution to the official Sare Bhare
+repository at https://github.com/dharmesh-hemaram/sare-bhare. This includes a
+GitHub fork and pull request used for that purpose. Keep this license and
+copyright notices with those copies. This permission does not authorize using
+the Project as a separate product or service.
+
+3. Rights reserved
+
+Except for section 2, rights required by applicable law, rights granted under
+GitHub's applicable terms, or separate written permission from Dharmesh Hemaram,
+you may not reuse, reproduce, redistribute, publish, sublicense, sell, host,
+commercialize, or create or distribute derivative products from the Project,
+in whole or in part. No trademark or branding license is granted. Permission
+to play an officially hosted game does not grant permission to reuse its assets
+or operate another deployment.
+
+4. Contributions
+
+By intentionally submitting code, artwork, documentation, or other material
+for inclusion in the Project, you agree to the contributor terms in
+CONTRIBUTING.md. Those terms grant Dharmesh Hemaram the rights to maintain,
+modify, distribute, sublicense, and commercialize the contribution. Submitting
+a contribution does not grant others a general license to reuse the Project.
+
+5. Third-party material and platform rights
+
+Third-party dependencies and separately identified material retain their own
+licenses and notices. This license does not limit rights their licensors grant.
+GitHub's applicable terms govern viewing and forking a public repository on
+GitHub; this license does not purport to revoke those platform permissions.
+
+6. Disclaimer
+
+THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT.
+TO THE EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER AND CONTRIBUTORS ARE NOT
+LIABLE FOR CLAIMS, DAMAGES, OR OTHER LIABILITY ARISING FROM THE PROJECT OR ITS USE.
+
+For permission outside this license, contact Dharmesh Hemaram through the
+official repository. No additional permission is implied by silence.

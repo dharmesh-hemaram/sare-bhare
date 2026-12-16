@@ -1,32 +1,59 @@
 {
   "name": "sare-bhare",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "dev": "vite",
+    "dev": "concurrently -k \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch --env-file-if-exists=.env server/index.ts",
+    "dev:client": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
+    "test": "tsx --test shared/*.test.ts server/*.test.ts tests/*.test.ts",
+    "check:server": "tsc --project tsconfig.server.json",
     "lint": "eslint .",
+    "start": "node --env-file-if-exists=.env --import tsx server/index.ts",
     "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "test:browser": "node tests/browser/pieces.mjs && node tests/browser/themes.mjs && node tests/browser/audio.mjs",
+    "test:release": "npm run build && node tests/browser/release.mjs",
+    "prebuild": "node scripts/third-party-notices.mjs",
+    "test:email": "node tests/browser/email.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.89.0",
+    "jose": "^6.1.0",
+    "pg": "^8.16.3",
+    "proxy-addr": "^2.0.7",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "^0.187.0",
+    "tsx": "^4.20.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.3.11",
+    "@electric-sql/pglite-socket": "0.0.16",
+    "@types/pg": "^8.15.6",
+    "@types/proxy-addr": "^2.0.3",
     "@eslint/js": "^9.30.1",
+    "@types/node": "^24.0.0",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.6.0",
+    "concurrently": "^9.2.0",
     "eslint": "^9.30.1",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "gh-pages": "^6.3.0",
     "globals": "^16.3.0",
+    "playwright": "^1.66.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.35.1",
-    "vite": "^7.0.4"
-  }
+    "vite": "^7.3.8"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Dharmesh Hemaram",
+  "description": "Sare Bhare — a two-player Morris strategy game with local and private online play, 3D worlds and animated pieces."
 }

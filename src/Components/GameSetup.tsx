@@ -1,0 +1,47 @@
+import { VARIANTS, getVariant, type Player, type VariantId } from '../../shared/game'
+
+interface GameSetupProps {
+  variant: VariantId
+  mode: 'local' | 'online'
+  names: Record<Player, string>
+  onlineName: string
+  busy: boolean
+  error: string
+  replacing: boolean
+  onVariant: (value: VariantId) => void
+  onMode: (value: 'local' | 'online') => void
+  onNames: (value: Record<Player, string>) => void
+  onOnlineName: (value: string) => void
+  onStart: () => void
+  onJoin: () => void
+  onCancel?: () => void
+}
+
+export function GameSetup(props: GameSetupProps) {
+  const selected = getVariant(props.variant)
+  return <form className="game-setup" onSubmit={event => { event.preventDefault(); props.onStart() }}>
+    <fieldset disabled={props.busy}>
+      <legend className="setup-section-title">Play with a friend</legend>
+      <div className="setup-modes" aria-label="Choose play mode">
+        <button type="button" className={props.mode === 'local' ? 'active' : ''} aria-pressed={props.mode === 'local'} onClick={() => props.onMode('local')}>Same device</button>
+        <button type="button" className={props.mode === 'online' ? 'active' : ''} aria-pressed={props.mode === 'online'} onClick={() => props.onMode('online')}>Online room</button>
+      </div>
+      <p className="setup-section-title" id="version-label">Choose your game</p>
+      <div className="setup-variants" role="group" aria-labelledby="version-label">
+        {VARIANTS.map(version => <button type="button" key={version.id} className={`setup-variant ${props.variant === version.id ? 'selected' : ''}`} aria-pressed={props.variant === version.id} aria-label={`${version.stones} stones${version.id === 'nine' ? ', the original' : ''}`} onClick={() => props.onVariant(version.id)}>
+          <span className="setup-preview"><svg viewBox="-5 -5 110 110" fill="none" aria-hidden="true">
+            {version.points.flatMap(point => version.adjacency[point.id].filter(to => to > point.id).map(to => <line key={`${point.id}-${to}`} x1={point.x} y1={point.y} x2={version.points[to].x} y2={version.points[to].y} />))}
+            {version.points.map(point => <circle key={point.id} cx={point.x} cy={point.y} r="2.8" />)}
+          </svg></span>
+          <span><strong className="setup-count">{version.stones} stones</strong><span className="setup-variant-name">{version.id === 'three' ? 'First mill wins' : version.id === 'six' ? 'Small & strategic' : version.id === 'nine' ? 'The original' : 'Diagonal connections'}</span></span>
+          {props.variant === version.id && <span className="setup-check" aria-hidden="true">✓</span>}
+        </button>)}
+      </div>
+      <p className="setup-ruleline">{selected.stones} stones each · {selected.points.length} points · {selected.firstMillWins ? 'First line of three wins' : 'Make mills and capture'}.</p>
+      {props.replacing && props.mode === 'local' && <p className="setup-replace-note">Starting a new game replaces your current local match.</p>}
+      {props.error && <p className="form-error" role="alert">{props.error}</p>}
+      <button className="button primary setup-start" type="submit" disabled={props.busy}>{props.busy ? 'Creating your room…' : props.mode === 'local' ? 'Start game' : 'Create private room'}<span aria-hidden="true">→</span></button>
+      <div className="setup-links"><button type="button" className="text-button" onClick={props.onJoin}>Have a room code? Join a friend</button>{props.onCancel && <button type="button" className="text-button setup-cancel" onClick={props.onCancel}>Back to game</button>}</div>
+    </fieldset>
+  </form>
+}
