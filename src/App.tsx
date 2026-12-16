@@ -18,7 +18,7 @@ import './pieces.css'
 const TerrainBoard = lazy(() => import('./Components/TerrainBoard'))
 import { CoinArt } from './Components/CoinArt'
 
-type Dialog = 'rules' | 'styles' | 'online' | 'new' | 'resign' | 'history' | 'room' | 'account' | 'settings' | null
+type Dialog = 'rules' | 'styles' | 'online' | 'new' | 'resign' | 'history' | 'room' | 'account' | 'settings' | 'names' | null
 type Connection = 'connecting' | 'connected' | 'disconnected'
 const LOCAL_KEY = 'sare-bhare.local.v2'
 const SESSION_KEY = 'sare-bhare.room.v1'
@@ -188,7 +188,6 @@ function currentPath(x1: number, y1: number, x2: number, y2: number) {
 function App() {
   const [saved] = useState(readLocal)
   const [profile, setProfile] = useState<string | null>(readProfile)
-  const [guestName, setGuestName] = useState('')
   const [helpPage, setHelpPage] = useState(0)
   const [historyPage, setHistoryPage] = useState(0)
   const [themePage, setThemePage] = useState(0)
@@ -219,6 +218,7 @@ function App() {
   const [roomName, setRoomName] = useState(() => readProfile() || '')
   const [roomCode, setRoomCode] = useState(() => new URLSearchParams(location.hash.slice(1)).get('room') || '')
   const [draftNames, setDraftNames] = useState(localNames)
+  const [editNames, setEditNames] = useState(localNames)
   const [draftVariant, setDraftVariant] = useState<VariantId>(local.variant)
   const pointRefs = useRef<(HTMLButtonElement | null)[]>([])
   const historyContainer = useRef<HTMLDivElement>(null)
@@ -231,7 +231,10 @@ function App() {
       sessionStorage.removeItem(SESSION_KEY)
       setSession(null); setSnapshot(null); setMode('local'); setShowSetup(true)
     }
-    if (next) { setProfile(next.account.name); setRoomName(next.account.name) }
+    if (next) {
+      setProfile(next.account.name); setRoomName(next.account.name)
+      setDraftNames(previous => ({ ...previous, P1: next.account.name }))
+    }
   }, [])
   useEffect(() => subscribeAccount(updateAccount), [updateAccount])
   const game = mode === 'online' && snapshot ? snapshot.game : local
@@ -381,6 +384,10 @@ function App() {
     try {
       const account = await ensureAccount(roomName.trim())
       const next = await request<Session>(join ? `/rooms/${code}/join` : '/rooms', { name: roomName.trim(), ...(join ? {} : { variant: draftVariant }) }, account.token)
+      if (account.provider === 'guest') {
+        setProfile(roomName.trim())
+        try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: roomName.trim() })) } catch { /* The room retains the name. */ }
+      }
       next.accountId = account.account.id
       setSession(next); setSnapshot(next.snapshot); setConnection('connecting'); setMode('online'); setSelected(null); setShowSetup(false)
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(next)) } catch { setNotice('Keep this tab open to retain your room seat.') }
@@ -420,6 +427,11 @@ function App() {
     if (setupMode === 'online') { void enterRoom(false); return }
     setLocal(initialGame(draftVariant))
     setLocalNames({ P1: draftNames.P1.trim() || 'Player one', P2: draftNames.P2.trim() || 'Player two' })
+    if (!accountSession || accountSession.provider === 'guest') {
+      const name = draftNames.P1.trim() || 'Player one'
+      setProfile(name)
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name })) } catch { /* Names still work for this session. */ }
+    }
     setLocalStarted(true)
     setMode('local')
     setSession(null)
@@ -455,7 +467,7 @@ function App() {
       <div className="header-actions"><button className="icon-button" aria-label="Settings" onClick={() => setDialog('settings')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3Z" /><circle cx="12" cy="12" r="3" /></svg></button><button className="text-button" onClick={() => setDialog('account')}>Account</button><button className="text-button" aria-label="How to play" onClick={() => setDialog('rules')}><Icon name="help" /><span>How to play</span></button><span className="header-divider" /><button className="icon-button" onClick={toggleSound} aria-label={sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={sound}><Icon name={sound ? 'sound' : 'mute'} /></button></div>
     </header>
 
-    {!profile ? <main className="entry-page"><section className="entry-card"><p className="eyebrow">WELCOME TO SARE BHARE</p><h1>A board.<br />A friend.<br /><em>Your next move.</em></h1><p>Simple stones. Clever moves.</p><form onSubmit={e => { e.preventDefault(); const name = guestName.trim() || 'Guest'; try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name })) } catch { /* Session still works. */ } setProfile(name); setRoomName(name); setDraftNames({ P1: name, P2: 'Player two' }); setShowSetup(true) }}><div className="field"><label htmlFor="guest-name">Your name <span>(optional)</span></label><input id="guest-name" value={guestName} onChange={e => setGuestName(e.target.value)} maxLength={24} placeholder="Guest" autoComplete="nickname" /></div><button className="button primary setup-start" type="submit">Play as guest <span aria-hidden="true">→</span></button></form><small>We’ll remember you on this device.</small></section></main> : showSetup ? <main className="setup-page"><div className="setup-heading"><p className="eyebrow">SARE BHARE</p><h1>Before the first move.</h1><p>Choose a board and how you’ll play.</p></div><div className="setup-card">{setupForm()}</div></main> : <main className="page match-page">
+    {!profile ? <main className="entry-page"><section className="entry-card"><p className="eyebrow">WELCOME TO SARE BHARE</p><h1>A board.<br />A friend.<br /><em>Your next move.</em></h1><p>Simple stones. Clever moves.</p><div className="entry-actions"><button className="button primary setup-start" onClick={() => setDialog('account')}>Sign in with email <span aria-hidden="true">→</span></button><button className="button secondary setup-start" onClick={() => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: 'Guest' })) } catch { /* Session still works. */ } setProfile('Guest'); setRoomName(''); setDraftNames({ P1: '', P2: '' }); setShowSetup(true) }}>Play as guest</button></div><small>Guest? Choose player names when you set up a match.</small></section></main> : showSetup ? <main className="setup-page"><div className="setup-heading"><p className="eyebrow">SARE BHARE</p><h1>Before the first move.</h1><p>Choose a board and how you’ll play.</p></div><div className="setup-card">{setupForm()}</div></main> : <main className="page match-page">
       <div className="game-layout">
         <section className="play-column" aria-label="Game board and controls">
           <div className="play-toolbar match-toolbar"><div className="match-meta" aria-label="Match settings"><strong>{rules.stones} stones</strong><span>{mode === 'local' ? 'Same device' : 'Private online room'}</span></div><button className="text-button style-trigger" onClick={() => { setThemePage(Math.floor(SKINS.findIndex(s => s.id === skin) / 4)); setCoinPage(Math.floor(COIN_STYLES.findIndex(s => s.id === coinStyle) / 4)); setDialog('styles') }} aria-label="Board & stones"><Icon name="style" size={16} /><span>Board & stones</span></button></div>
@@ -488,7 +500,7 @@ function App() {
         <aside className="game-sidebar" aria-label="Match details">
           <div className={`turn-card ${finished ? 'complete' : ''}`} aria-live="polite" aria-atomic="true"><div className="turn-label"><span className="turn-indicator" data-player={game.winner || game.turn} />{finished ? 'THE FINAL MOVE' : waiting ? 'YOUR PRIVATE TABLE' : theirTurn ? 'TAKE A BREATH' : game.capturePending ? 'A CLEVER CONNECTION' : 'THE BOARD IS YOURS'}</div><h2 className="turn-title">{title}</h2><p className="turn-copy">{instruction}</p>{finished && (mode === 'local' ? <button className="button primary" onClick={openSetup}>Play again<Icon name="arrow" size={16} /></button> : <button className="button primary" disabled={busy || !bothConnected || Boolean(session && snapshot?.rematch.includes(session.player))} onClick={() => void rematch()}>{session && snapshot?.rematch.includes(session.player) ? 'Waiting for their rematch…' : snapshot?.rematch.length ? 'Accept rematch' : 'Play again together'}</button>)}</div>
           <div className="players-list">{PLAYERS.map(player => <div className={`player-card ${!finished && game.turn === player ? 'active' : ''}`} key={player}>
-            <div className="player-top"><span className="player-avatar" data-player={player}><span /></span><div className="player-identity"><h3 className="player-name">{names[player]}{mode === 'online' && session?.player === player && <small> (you)</small>}</h3><span className="player-color">{theme.colors[player]} stones</span></div>{!finished && game.turn === player && <span className="player-turn">{game.capturePending ? 'Capture' : 'To play'}</span>}{game.winner === player && <span className="player-turn">Winner</span>}</div>
+            <div className="player-top"><span className="player-avatar" data-player={player}><span /></span><div className="player-identity"><h3 className="player-name">{mode === 'local' ? <button className="player-name-edit" aria-label={`Edit ${player === 'P1' ? 'player one' : 'player two'} name`} onClick={() => { setEditNames(localNames); setDialog('names') }}><span>{names[player]}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z" /></svg></button> : <>{names[player]}{session?.player === player && <small> (you)</small>}</>}</h3><span className="player-color">{theme.colors[player]} stones</span></div>{!finished && game.turn === player && <span className="player-turn">{game.capturePending ? 'Capture' : 'To play'}</span>}{game.winner === player && <span className="player-turn">Winner</span>}</div>
             <div className="player-stats"><span className="stat"><strong>{pieceCount(game, player)}</strong> on board</span><span className="stat"><strong>{rules.stones - game.placed[player]}</strong> in hand</span><span className="stat"><strong>{game.placed[player] - pieceCount(game, player)}</strong> lost</span></div>
             <div className="reserve-stones" aria-label={`${rules.stones - game.placed[player]} stones remaining in hand`}>{Array.from({ length: rules.stones }, (_, index) => <i key={index} data-player={player} data-used={index >= rules.stones - game.placed[player]} />)}</div>
           </div>)}</div>
@@ -500,6 +512,7 @@ function App() {
     </main>}
 
     {notice && <div className="notice" role="status">{notice}<button className="icon-button" onClick={() => setNotice('')} aria-label="Dismiss message"><Icon name="close" size={15} /></button></div>}
+    {dialog === 'names' && mode === 'local' && <Modal title="Player names" close={closeDialog}><form onSubmit={event => { event.preventDefault(); setLocalNames({ P1: editNames.P1.trim() || 'Player one', P2: editNames.P2.trim() || 'Player two' }); closeDialog() }}><div className="setup-fields"><div className="field"><label htmlFor="edit-player-one">Player one</label><input id="edit-player-one" value={editNames.P1} onChange={event => setEditNames({ ...editNames, P1: event.target.value })} maxLength={24} placeholder="Player one" autoComplete="off" /></div><div className="field"><label htmlFor="edit-player-two">Player two</label><input id="edit-player-two" value={editNames.P2} onChange={event => setEditNames({ ...editNames, P2: event.target.value })} maxLength={24} placeholder="Player two" autoComplete="off" /></div></div><div className="form-actions"><button type="button" className="button secondary" onClick={closeDialog}>Cancel</button><button className="button primary" type="submit">Save names</button></div></form></Modal>}
     {dialog === 'settings' && <Modal title="Settings" close={closeDialog}><SettingsPanel name={profile || 'Guest'} account={accountSession} onAccount={updateAccount} /></Modal>}
     {dialog === 'account' && <Modal title="Your player account" close={closeDialog}><AccountPanel account={accountSession} onAccount={updateAccount} onResume={code => { setRoomCode(code); void enterRoom(true, code) }} /></Modal>}
 

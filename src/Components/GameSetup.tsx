@@ -38,6 +38,12 @@ export function GameSetup(props: GameSetupProps) {
         </button>)}
       </div>
       <p className="setup-ruleline">{selected.stones} stones each · {selected.points.length} points · {selected.firstMillWins ? 'First line of three wins' : 'Make mills and capture'}.</p>
+      <div className="setup-fields">
+        {props.mode === 'local' ? <>
+          <div className="field"><label htmlFor="player-one-name">Player one</label><input id="player-one-name" value={props.names.P1} onChange={event => props.onNames({ ...props.names, P1: event.target.value })} maxLength={24} placeholder="Player one" autoComplete="off" /></div>
+          <div className="field"><label htmlFor="player-two-name">Player two</label><input id="player-two-name" value={props.names.P2} onChange={event => props.onNames({ ...props.names, P2: event.target.value })} maxLength={24} placeholder="Player two" autoComplete="off" /></div>
+        </> : <div className="field"><label htmlFor="online-player-name">Your name</label><input id="online-player-name" value={props.onlineName} onChange={event => props.onOnlineName(event.target.value)} maxLength={24} placeholder="Your name" autoComplete="nickname" required /></div>}
+      </div>
       {props.replacing && props.mode === 'local' && <p className="setup-replace-note">Starting a new game replaces your current local match.</p>}
       {props.error && <p className="form-error" role="alert">{props.error}</p>}
       <button className="button primary setup-start" type="submit" disabled={props.busy}>{props.busy ? 'Creating your room…' : props.mode === 'local' ? 'Start game' : 'Create private room'}<span aria-hidden="true">→</span></button>

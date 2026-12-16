@@ -60,7 +60,17 @@ export async function restoreAccount(): Promise<AccountSession | null> {
     if (isSignInCallback && initialized.error) throw new Error('This sign-in link has expired or belongs to another browser. Request a new link here and open it in this browser.')
     const { data, error } = await supabase.auth.getSession()
     if (error) throw error
-    if (data.session) return exchangeIdentity('supabase', data.session.access_token)
+    if (data.session) {
+      const user = data.session.user
+      const hasName = [user.user_metadata?.full_name, user.user_metadata?.name].some(value => typeof value === 'string' && value.trim())
+      // Initialize email-only profiles through Supabase; the API still verifies all identity data.
+      if (!hasName && user.email && user.app_metadata.provider === 'email') {
+        const name = [...user.email.split('@')[0]].filter(char => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127).join('').trim().slice(0, 24) || 'Player'
+        const { error } = await supabase.auth.updateUser({ data: { name } })
+        if (error) throw error
+      }
+      return exchangeIdentity('supabase', data.session.access_token)
+    }
     if (isSignInCallback) throw new Error('This sign-in link could not be completed. Request a new link here and open it in this browser.')
   }
   const saved = readAccount()

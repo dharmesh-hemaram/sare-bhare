@@ -191,3 +191,58 @@ html[data-keyboard='true'] .entry-card form { margin:0; }
 /* One board-and-coins mark across every material and display size. */
 .app[data-theme] .brand-mark { border:0; background:transparent; }
 .brand-icon { display:block; width:100%; height:100%; }
+
+/* Player identity is chosen at the table, after choosing how to play. */
+.entry-actions { display:grid; gap:12px; margin-top:24px; }
+.entry-actions + small { line-height:1.5; }
+.player-name-edit { display:flex; align-items:center; gap:5px; width:100%; min-height:28px; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.player-name-edit > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.player-name-edit svg { flex-shrink:0; opacity:.7; }
+.player-name-edit:hover svg { opacity:1; }
+.match-page .player-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.game-setup .setup-fields input { min-height:40px; margin-top:4px; padding:8px 10px; font-size:16px; }
+@media (max-height:600px) {
+  .game-setup .setup-fields { gap:10px; }
+  .game-setup .setup-fields input { min-height:36px; padding:6px 8px; }
+  .entry-actions { margin-top:14px; }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  .entry-actions { grid-column:2; grid-row:1/4; margin:0; }
+  .game-setup > fieldset { gap:5px; }
+  .game-setup .setup-section-title { font-size:8px; }
+  .game-setup .setup-variant { min-height:46px; }
+  .game-setup .setup-preview { height:30px; }
+  .game-setup .setup-start { min-height:38px; padding-block:7px; }
+}
+html[data-keyboard='true'] .setup-heading,
+html[data-keyboard='true'] .game-setup .setup-section-title,
+html[data-keyboard='true'] .game-setup .setup-modes,
+html[data-keyboard='true'] .game-setup .setup-variants,
+html[data-keyboard='true'] .game-setup .setup-ruleline,
+html[data-keyboard='true'] .game-setup .setup-replace-note { display:none; }
+.app[data-screen='entry'] .header-actions { display:none; }
+@media (max-height:600px) {
+  .setup-heading { display:none; }
+  .game-setup .setup-variant { min-height:48px; }
+  .game-setup .setup-preview { width:34px; height:34px; }
+  .game-setup .setup-preview svg { width:30px; height:30px; }
+  .game-setup .setup-variant-name { display:none; }
+}
+@media (orientation:landscape) and (max-height:400px) {
+  .game-setup > fieldset > legend, .game-setup #version-label { display:none; }
+  .setup-card { padding:8px 12px; }
+  .setup-modes { padding:2px; }
+  .setup-modes button { min-height:32px; padding:4px 6px; }
+}
+html[data-keyboard='true'] .setup-links { display:none; }
+html[data-keyboard='true'] .setup-card { padding:10px; }
+html[data-keyboard='true'] .modal { padding:12px; }
+html[data-keyboard='true'] .modal-title { font-size:22px; }
+html[data-keyboard='true'] .account-panel > p:first-child:not([role]) { display:none; }
+html[data-keyboard='true'] .account-panel,
+html[data-keyboard='true'] .account-panel fieldset,
+html[data-keyboard='true'] .account-panel form { gap:6px; }
+html[data-keyboard='true'] .account-panel input { min-height:36px; }
+html[data-keyboard='true'] .account-panel .button { min-height:36px; padding-block:6px; }
+html[data-keyboard='true'] .form-actions { margin-top:12px; }
+.app .modal-backdrop { bottom:auto; height:min(var(--screen-height,100dvh),100dvh); }

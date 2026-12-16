@@ -19,8 +19,8 @@ npm run dev
 
 Open [localhost:5173/sare-bhare/](http://localhost:5173/sare-bhare/). This starts Vite on port 5173 and the room server on port 3001, with `/api` forwarded automatically.
 
-1. First visit: choose a guest name or continue as Guest. Open Account for email magic-link sign-in when Supabase is configured. Google and Apple are deferred.
-2. Setup: choose Same device or Online room, a version, and player names.
+1. First visit: sign in with an email magic link or choose Play as guest. No player name is requested on the welcome screen. Google and Apple are deferred.
+2. Setup: choose Same device or Online room, a version, and player names. Signed-in names are filled automatically; email-only accounts default to the part before `@`. During a local match, tap the pencil beside either player’s name to edit it without resetting the board.
 3. Play: the screen focuses on the board, turn, and reserves. The version stays fixed until New game; cancelling setup preserves the current match.
 
 All three screens fit the viewport without page scrolling. Help, appearance, and move history use paginated overlays. Tap or click a point to play. Keyboard players use Tab to reach the board, arrow keys to move focus, Enter/Space to activate, and Escape to clear selection.
@@ -83,6 +83,8 @@ npm run build
 `npm test` covers rules, authenticated HTTP/SSE rooms, 120 seeded simulations, real 3D models, animation lifecycles, and audio transitions. With Google Chrome installed and `npm run dev` running, `npm run test:browser` exercises all 24 piece/version combinations, all 13 themes, online play, viewport fit, and audio. `npm run test:release` builds and tests an isolated production service instead. Set `BROWSER_CHANNEL=chromium` after installing Playwright's bundled browser if needed.
 
 CI runs the static checks, Node tests, and production browser suite. Browser testing uses Chrome/Chromium with emulated mobile/touch viewports; physical mobile performance remains part of public playtesting. See [3D verification](docs/3D_PIECES_TESTING.md) and [audio verification](docs/AUDIO.md).
+
+See [player-flow end-to-end cases](docs/E2E_TEST_CASES.md) for automated coverage and the remaining real-provider, cross-platform, and hosted checks.
 
 ## Project structure
 

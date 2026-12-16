@@ -12,10 +12,13 @@ try {
   for (const [page, name] of [[source, 'Source'], [destination, 'Destination']]) {
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
-    await page.locator('#guest-name').fill(name);
     await page.getByRole('button', { name: 'Play as guest' }).click();
+    await page.getByLabel('Player one', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'Start game', exact: true }).click();
   }
+  await source.getByRole('button', { name: 'New game', exact: true }).click();
   await source.getByRole('button', { name: 'Online room', exact: true }).click();
+  await source.getByLabel('Your name', { exact: true }).fill('Source');
   await source.getByRole('button', { name: 'Create private room', exact: true }).click();
   await source.getByRole('button', { name: 'Room & invite' }).waitFor();
   const roomCode = new URL(source.url()).hash.split('room=')[1];
@@ -27,7 +30,7 @@ try {
     for(const [width,height]of[[320,480],[568,320],[390,844],[768,1024],[1440,900]]){
       await page.setViewportSize({width,height});
       await page.waitForFunction(()=>Math.abs(document.querySelector('.app').getBoundingClientRect().height-innerHeight)<2);
-      const fit=await page.evaluate(()=>{const m=document.querySelector('.modal');return {pageH:document.documentElement.scrollHeight,vh:innerHeight,scroll:m.scrollHeight,client:m.clientHeight,bad:[...m.querySelectorAll('button,input')].filter(el=>{const r=el.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1}).map(el=>el.textContent)}});
+      const fit=await page.evaluate(()=>{const m=document.querySelector('.modal');return {pageH:document.documentElement.scrollHeight,vh:innerHeight,screenHeight:getComputedStyle(document.documentElement).getPropertyValue('--screen-height'),modal:m.getBoundingClientRect().toJSON(),backdrop:m.parentElement.getBoundingClientRect().toJSON(),scroll:m.scrollHeight,client:m.clientHeight,bad:[...m.querySelectorAll('button,input')].filter(el=>{const r=el.getBoundingClientRect();return r.bottom>innerHeight+1||r.right>innerWidth+1}).map(el=>el.textContent)}});
       assert.ok(fit.pageH<=fit.vh&&fit.scroll<=fit.client+1&&fit.bad.length===0,`Settings fit ${width}x${height}: ${JSON.stringify(fit)}`);
     }
     await page.setViewportSize({width:390,height:844});
