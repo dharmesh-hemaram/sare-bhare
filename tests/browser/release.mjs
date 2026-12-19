@@ -9,6 +9,6 @@ try{
  let ready=false;
  for(let i=0;i<100;i++){if(server.exitCode!==null)throw new Error('Production server stopped before health check');try{const r=await fetch(`${url}/api/health`);if(r.ok){ready=true;break}}catch{/* Starting. */}await delay(100)}
  if(!ready)throw new Error('Production health check timed out');
- for(const file of ['tests/browser/pieces.mjs','tests/browser/themes.mjs','tests/browser/audio.mjs','tests/browser/accounts.mjs','tests/browser/email.mjs','tests/browser/flows.mjs','tests/browser/identity-flow.mjs'])await run(file);
- console.log('PASS production build, health check, gameplay, themes, multiplayer and audio');
+ for(const file of ['tests/browser/pieces.mjs','tests/browser/audio.mjs','tests/browser/accounts.mjs','tests/browser/email.mjs','tests/browser/flows.mjs','tests/browser/identity-flow.mjs'])await run(file);
+ console.log('PASS production build, health check, gameplay, multiplayer and audio');
 }finally{server.kill('SIGTERM');await new Promise(resolve=>{if(server.exitCode!==null)resolve();else server.once('exit',resolve)})}

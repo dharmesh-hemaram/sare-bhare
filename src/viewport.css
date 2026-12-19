@@ -257,3 +257,10 @@ html[data-keyboard='true'] .form-actions { margin-top:12px; }
   .match-page .match-tools { grid-row:3; grid-column:1; }
   .match-page .sidebar-actions { grid-row:4; grid-column:1; }
 }
+/* Phones held sideways: give the board the height the caption row, frame and header were using. */
+@media (orientation:landscape) and (max-height:430px) {
+  .app[data-screen='match'] .site-header { flex-basis:38px; min-height:38px; height:38px; padding-block:2px; }
+  .match-page .play-column { grid-template-rows:30px minmax(0,1fr); }
+  .match-page .board-caption, .match-page .board-grid .coordinate { display:none; }
+  .app .match-page .board-shell { padding:9px; }
+}

@@ -6,7 +6,7 @@ Sare Bhare is a two-player Morris strategy game for phones, tablets, and compute
 
 ![Sare Bhare board and pieces](public/brand/sare-bhare-icon.png)
 
-The prototype includes four board versions, 13 miniature 3D worlds, and six independent piece styles. Cats bound, robots march, people walk, birds flap, and skulls hover; classic coins glide. Cosmetic choices never change a piece's abilities.
+The game includes four rules variants, played on a Woodland board with classic coins. The code also holds 33 boards and 26 coin styles, switched off for now.
 
 ## Play locally
 
@@ -46,7 +46,7 @@ For devices on the same Wi-Fi, use the host computer's LAN address instead of `l
 
 Six, Nine, and Twelve use the established Sare Bhare rules:
 
-1. Take turns placing one piece on any empty point. Player one starts.
+1. Take turns placing one piece on any empty point. Player one starts; each rematch swaps who goes first.
 2. Three of your pieces along a complete marked line form a **mill**. Capture one opposing piece, including a piece in an opposing mill. Two mills made in one action still earn one capture.
 3. After both reserves are placed, select a piece and move it to an adjacent empty point connected by a line. Pieces never fly, including when only three remain.
 4. Complete a pending capture before the next move. Breaking and later reforming a mill earns another capture.
@@ -56,7 +56,9 @@ Three ends on its first mill. If neither player wins during placement, move alon
 
 ## Appearance and audio
 
-Board & stones offers independent board and piece selectors. Terrain includes mountains and rivers, volcanic lava, grass and stepping stones, forests and trails, beach and sand routes, city roads, and four classic material boards. Every landing fits its terrain. Piece choices are Classic coins, Animals, Robots, Humans, Birds, and Skulls. Ownership stays visible on the colored bases.
+The game ships one look: the **Woodland** board with **classic coins**. The other boards, matched sets and coin styles are still in the code, with the **Board & stones** picker hidden. Set `STYLE_CHOICE` to `true` in `src/lib/skins.ts` to bring the picker back; `FIXED_SKIN` and `FIXED_COIN` there choose the look while it is off.
+
+The collection registry lives in `src/lib/collections.ts`. With the local Vite server running, `node scripts/render-collections.mjs` renders the WebP previews from the board and miniature models in Chrome. Pass a board ID such as `diwali` to regenerate a single pair. While the picker is off, `tests/browser/themes.mjs` and `tests/browser/collections.mjs` are not run.
 
 The sound button enables audio and remembers your choice. Material taps, character footsteps/wingbeats/servos, mills, captures, and results have separate short cues. Both online players hear accepted live actions; restored or duplicate snapshots stay silent. Audio is generated locally with Web Audio. Browser gesture requirements apply, and a muted game remains fully playable. Reduced motion settles models and shortens movement sounds. A 2D fallback remains available if WebGL cannot initialize.
 
@@ -80,7 +82,7 @@ npm test
 npm run build
 ```
 
-`npm test` covers rules, authenticated HTTP/SSE rooms, 120 seeded simulations, real 3D models, animation lifecycles, and audio transitions. With Google Chrome installed and `npm run dev` running, `npm run test:browser` exercises all 24 piece/version combinations, all 13 themes, online play, viewport fit, and audio. `npm run test:release` builds and tests an isolated production service instead. Set `BROWSER_CHANNEL=chromium` after installing Playwright's bundled browser if needed.
+`npm test` covers rules, authenticated HTTP/SSE rooms, 120 seeded simulations, real 3D models, animation lifecycles, and audio transitions. With Google Chrome installed and `npm run dev` running, `npm run test:browser` exercises the classic coins on the Woodland board across four variants, online play, viewport fit, and audio. `npm run test:release` builds and tests an isolated production service instead. Set `BROWSER_CHANNEL=chromium` after installing Playwright's bundled browser if needed.
 
 CI runs the static checks, Node tests, and production browser suite. Browser testing uses Chrome/Chromium with emulated mobile/touch viewports; physical mobile performance remains part of public playtesting. See [3D verification](docs/3D_PIECES_TESTING.md) and [audio verification](docs/AUDIO.md).
 

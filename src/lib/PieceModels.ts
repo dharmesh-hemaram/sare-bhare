@@ -1,3 +1,5 @@
+import { miniature } from './Miniatures'
+import { coinSet } from './collections'
 import * as THREE from 'three'
 import type { CoinStyle } from './skins'
 
@@ -32,7 +34,10 @@ export class PieceFactory {
     const limbs:THREE.Group[]=[],wings:THREE.Group[]=[];let tail:THREE.Group|null=null
     const joint=(x:number,y:number,z:number,parent:THREE.Object3D=body)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
     const eyes=(y:number,z:number,spacing:number,size=.18)=>{for(const sign of[-1,1]){oval(light,sign*spacing,y,z,size*1.5,size*1.6,size*.7,head);oval(dark,sign*spacing,y-.015,z+.07,size,size*1.15,size*.65,head)}}
-    if(style==='animal') {
+    const set=coinSet(style)
+    if(set) {
+      miniature(set.coin, {body, primary, wings, material:mat, geometry:this.geometry.bind(this)})
+    } else if(style==='animal') {
       oval(primary,0,2.0,-.25,1.3,1.05,1.8)
       head.position.set(0,3.5,1.0);oval(primary,0,0,0,1.45,1.25,1.1,head)
       for(const sign of[-1,1]){const ear=add(cone,primary,sign*.95,1.05,-.1,head);ear.scale.set(.55,1.3,.5);ear.rotation.z=-sign*.15;const inner=add(cone,nose,sign*.95,1.12,.13,head);inner.scale.set(.3,.7,.18)}
@@ -73,8 +78,9 @@ export class PieceFactory {
       coin.material=primary
       const face=add(this.geometry('classic-face',()=>new THREE.TorusGeometry(2.25,.1,6,32)),trim,0,1.12,0,body);face.rotation.x=-Math.PI/2
     }
-    body.scale.setScalar(style==='classic'?1:1.35)
-    body.position.z=style==='classic'?0:.3
+    body.scale.setScalar(style==='classic'?1:set?1.18:1.35)
+    if (set) body.position.y=body.userData.pivot=2.4*body.scale.y
+    body.position.z=style==='classic'?0:set?1.08:.3
     return {root,body,head,limbs,wings,tail,halo,shadow,materials,baseColor}
   }
   dispose(){for(const g of this.geometries.values())g.dispose();this.geometries.clear()}

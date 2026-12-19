@@ -55,7 +55,7 @@ export function AccountPanel({ account, onAccount, onResume }: Props) {
           <button className="button primary" type="submit">{emailSent ? 'Send another link' : 'Send sign-in link'}</button>
         </form> : import.meta.env.VITE_CRAZYGAMES_ACCOUNTS === 'true' && <button className="button primary" onClick={() => void run(async () => {
           const sdk = await initializePlatform()
-          if (!sdk || !await sdk.user.isUserAccountAvailable()) throw new Error('CrazyGames accounts are unavailable here.')
+          if (!sdk || !sdk.user.isUserAccountAvailable) throw new Error('CrazyGames accounts are unavailable here.')
           await sdk.user.showAuthPrompt()
           const session = await crazyGamesAccount()
           if (!session) throw new Error('CrazyGames sign-in was not completed.')

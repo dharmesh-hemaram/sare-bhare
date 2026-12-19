@@ -1,3 +1,5 @@
+// Not run while the game ships one look: these exercise the Board & stones picker,
+// which is hidden while STYLE_CHOICE is false in src/lib/skins.ts. Set it to true to run them.
 import assert from 'node:assert/strict';import{chromium}from'playwright';import{initialGame}from'../../shared/game.ts';
 const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome',headless:true,args:['--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:390,height:844}});const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});await p.goto(process.env.GAME_URL||'http://localhost:5173/sare-bhare/');
 try{for(const[theme,index]of['manuscript','water','classic','wood','glass','grass','lava','trees','mountains','rocks','beach','forest','buildings'].map((x,i)=>[x,i])){

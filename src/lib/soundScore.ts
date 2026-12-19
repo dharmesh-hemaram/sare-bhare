@@ -1,3 +1,4 @@
+import { coinSet } from './collections'
 import { getVariant, type GameState } from '../../shared/game'
 import type { CoinStyle, SkinId } from './skins'
 import { PIECE_DURATIONS } from './pieceMotion'
@@ -75,6 +76,11 @@ export function soundScore(cue: SoundCue, options: SoundOptions): SoundVoice[] {
     } else if (options.style === 'skull') {
       noise(0, duration * .9, 650, .09, 'bandpass', .08)
       tone(0, duration, 175, .075, 265, 'sine', .06); tone(.1, duration * .75, 354, .025, 526, 'sine', .06)
+    }
+    const set = coinSet(options.style)
+    if (set && !options.reduced) {
+      tone(0, duration * .55, set.note, .05, set.note * 1.5, 'sine', .025)
+      chime(duration * .58, set.note * 1.5, .04, .2)
     }
     if (!options.reduced) tap(finish, .72)
   }

@@ -46,7 +46,7 @@ test('all families, board materials and events produce finite short, modest-gain
 })
 test('character movement and material landing scores are distinct', () => {
   const cue: SoundCue = { event: 'move', pan: 0 }
-  assert.equal(new Set(COIN_STYLES.map(s => JSON.stringify(soundScore(cue, { style: s.id, skin: 'wood', reduced: false })))).size, 6)
+  assert.equal(new Set(COIN_STYLES.map(s => JSON.stringify(soundScore(cue, { style: s.id, skin: 'wood', reduced: false })))).size, COIN_STYLES.length)
   const wood = soundScore({ event: 'place', pan: 0 }, { style: 'classic', skin: 'wood', reduced: false })
   const glass = soundScore({ event: 'place', pan: 0 }, { style: 'classic', skin: 'glass', reduced: false })
   assert.notDeepEqual(wood, glass)

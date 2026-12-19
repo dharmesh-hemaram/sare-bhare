@@ -52,7 +52,10 @@ export function subscribeRoom(session: Session, onSnapshot: (snapshot: Snapshot)
   return () => { controller.abort(); clearTimeout(retry) }
 }
 
-export const apiUrl = (path: string) => `${(import.meta.env.VITE_API_URL || '').replace(/\/$/, '')}/api${path}`
+// The extracted archive can be tested with the local game server without writing to production.
+const localPreview = import.meta.env.VITE_PLATFORM === 'crazygames-basic' && ['localhost','127.0.0.1'].includes(location.hostname)
+const apiOrigin = localPreview ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '')
+export const apiUrl = (path: string) => `${apiOrigin}/api${path}`
 
 export class ApiError extends Error {
   status: number

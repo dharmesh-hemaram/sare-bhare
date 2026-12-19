@@ -3,6 +3,9 @@ import * as THREE from 'three'
 import { getVariant, type GameState, type Point, type VariantId } from '../../shared/game'
 import { SCENE_THEMES, type SceneTheme } from '../lib/sceneThemes'
 import type { CoinStyle, SkinId } from '../lib/skins'
+import { boardRelief } from '../lib/BoardRelief'
+import { boardSet } from '../lib/collections'
+import { boardTexture, socketTexture } from '../lib/BoardArt'
 import { PieceLayer } from '../lib/PieceLayer'
 
 function rng(seed: number) {
@@ -75,12 +78,33 @@ export default function TerrainBoard({ skin, variant, game, selected, coinStyle 
     const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = scene) => {
       const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o
     }
-    const groundMap = groundTexture(config.ground, skin === 'wood' || skin === 'manuscript'); textures.push(groundMap)
-    const ground = standard('#ffffff', { map:groundMap, roughness:skin === 'glass' ? .3 : .95, metalness:skin === 'glass' ? .25 : .02 })
+    const collection = boardSet(skin)
+    const groundMap = collection ? boardTexture(collection,definition.stones,random) : groundTexture(config.ground, skin === 'wood' || skin === 'manuscript'); textures.push(groundMap)
+    const paint = (map:THREE.Texture) => {
+      const material=new THREE.MeshBasicMaterial({map,toneMapped:false})
+      materials.push(material)
+      return material
+    }
+    const ground = collection ? paint(groundMap) : standard('#ffffff', { map:groundMap, roughness:skin === 'glass' ? .3 : .95, metalness:skin === 'glass' ? .25 : .02 })
     const bed = standard(config.bank), edge = standard(config.edge), path = standard(config.path), pad = standard(config.pad), accent = standard(config.accent)
     mesh(geo(new THREE.BoxGeometry(112, 2.8, 112)), edge, 0, -2.6, 0)
     mesh(geo(new THREE.BoxGeometry(112, .9, 112)), ground, 0, -1.05, 0)
 
+    // The painted surface retains its palette. A transparent receiver just above
+    // it lets the raised details cast shadows onto the artwork.
+    const releaseRelief=collection && boardRelief(collection,definition.stones,scene,geometries,materials)
+    if(collection){
+      const shade=new THREE.ShadowMaterial({color:'#120b27',opacity:.55,depthWrite:false})
+      materials.push(shade)
+      const receiver=mesh(geo(new THREE.PlaneGeometry(112,112)),shade,0,-.58,0)
+      receiver.rotation.x=-Math.PI/2
+      receiver.castShadow=false
+      path.roughness=.32
+      path.metalness=.26
+      path.flatShading=false
+      bed.roughness=.5
+      pad.metalness=.32
+    }
     const flowing = config.route === 'water' || config.route === 'lava' || config.terrain === 'beach'
     const flow = new THREE.ShaderMaterial({
       uniforms:{ time:{value:0}, lava:{value:config.route === 'lava' ? 1 : 0}, deep:{value:new THREE.Color(config.terrain === 'beach' ? '#269bb0' : config.path)}, foam:{value:new THREE.Color(config.route === 'lava' ? '#ffd180' : '#b9f4eb')} },
@@ -91,14 +115,19 @@ export default function TerrainBoard({ skin, variant, game, selected, coinStyle 
       const ocean = mesh(geo(new THREE.PlaneGeometry(112,112)), flow, 0, -.54, 0); ocean.rotation.x = -Math.PI / 2; ocean.castShadow = false
     }
 
-    const routeWidth = config.route === 'inlay' ? 1.3 : 3.6
+    const routeWidth = collection ? 1.76 : config.route === 'inlay' ? 1.3 : 3.6
     const cobbleGeometry=geo(new THREE.DodecahedronGeometry(1,0))
     for (const [a,b] of edges) {
       const dx = b.x-a.x, dz = b.y-a.y, length = Math.hypot(dx,dz)
       const x=(a.x+b.x)/2-50, z=(a.y+b.y)/2-50, angle=-Math.atan2(dz,dx)
       const bankWidth = routeWidth + (config.route === 'sand' ? 2.8 : 1.1)
       const bank = mesh(geo(new THREE.BoxGeometry(length, .5, bankWidth)), bed, x, config.route==='stones'?-.7:-.35, z); bank.rotation.y = angle
-      if (config.route === 'stones') {
+      if(collection) {
+        const rail=mesh(geo(new THREE.CylinderGeometry(.88,.88,length-6.8,12)),path,x,-.24,z)
+        rail.rotation.order='YXZ'
+        rail.rotation.set(0,angle,Math.PI/2)
+        rail.scale.x=.68
+      } else if (config.route === 'stones') {
         const tiles = Math.ceil(length / 2.8)
         for (let i=0; i<tiles; i++) {
           const t=(i+.5)/tiles
@@ -117,20 +146,33 @@ export default function TerrainBoard({ skin, variant, game, selected, coinStyle 
     }
 
     // Every playable position is a physical, theme-specific landing, with its top at y=0.
-    const landingGeometry=geo(new THREE.CylinderGeometry(4.1,4.35,.9,config.landing==='basalt'?7:24))
-    const ringGeometry=geo(new THREE.TorusGeometry(3.35,.13,5,28))
+    const landingGeometry=geo(new THREE.CylinderGeometry(4.1,collection?4.86:4.35,collection?1.63:.9,config.landing==='basalt'?7:24))
+    const ringGeometry=geo(new THREE.TorusGeometry(collection?3.69:3.35,collection ? .43 : .13,8,32))
     const landingWood = groundTexture(config.pad, true); textures.push(landingWood)
     const woodMat = standard('#ffffff',{map:landingWood})
-    const ringMat = standard(config.landing==='basalt'?config.accent:config.edge,{roughness:.55,emissive:config.landing==='basalt'?config.path:'#000000',emissiveIntensity:.3})
+    const stamp = collection && socketTexture(collection)
+    if (stamp) textures.push(stamp)
+    const seal = stamp && {geometry:geo(new THREE.CircleGeometry(3.42,32)), material:paint(stamp)}
+    const ringMat = standard(collection || config.landing==='basalt'?config.accent:config.edge,{roughness:.55,emissive:config.landing==='basalt'?config.path:'#000000',emissiveIntensity:.3})
+    if(collection){
+      ringMat.roughness=.26
+      ringMat.metalness=.52
+      ringMat.flatShading=false
+    }
     for(const point of definition.points) {
       const x=point.x-50,z=point.y-50
       if(config.landing==='plaza') {
         mesh(geo(new THREE.BoxGeometry(7.7,.85,7.7)),pad,x,-.425,z)
         for(const side of [-1,1]) { const step=mesh(geo(new THREE.BoxGeometry(5.5,.2,.4)),accent,x,-.05,z+side*3.3);step.castShadow=false }
       } else {
-        mesh(landingGeometry, config.landing==='dock'||config.landing==='stump'?woodMat:pad,x,-.45,z)
+        mesh(landingGeometry, config.landing==='dock'||config.landing==='stump'?woodMat:pad,x,collection?-.42:-.45,z)
       }
-      const ring=mesh(ringGeometry,ringMat,x,.025,z);ring.rotation.x=-Math.PI/2;ring.castShadow=false
+      if (seal) {
+        const badge=mesh(seal.geometry,seal.material,x,.412,z)
+        badge.rotation.x=-Math.PI/2
+        badge.castShadow=false
+      }
+      const ring=mesh(ringGeometry,ringMat,x,collection ? .56 : .025,z);ring.rotation.x=-Math.PI/2;ring.castShadow=false
       if(config.landing==='stump') for(const radius of [1.1,2.1]) {const growth=mesh(geo(new THREE.TorusGeometry(radius,.07,4,22)),ringMat,x,.025,z);growth.rotation.x=-Math.PI/2;growth.castShadow=false}
       if(config.landing==='dock') for(const offset of [-1.7,0,1.7]) { const seam=mesh(geo(new THREE.BoxGeometry(.07,.025,Math.sqrt(3.8**2-offset**2)*2)),ringMat,x+offset,.025,z);seam.castShadow=false }
       if(config.landing==='island') {
@@ -145,6 +187,21 @@ export default function TerrainBoard({ skin, variant, game, selected, coinStyle 
         for(const sign of [-1,1]) {
           mesh(geo(new THREE.BoxGeometry(109,1,1.2)),frame,0,-.3,sign*54)
           mesh(geo(new THREE.BoxGeometry(1.2,1,109)),frame,sign*54,-.3,0)
+        }
+        if(collection) {
+          const jewel=standard(collection.ornament,{roughness:.26,metalness:.32})
+          const crystal=geo(new THREE.OctahedronGeometry(1.9))
+          const cap=geo(new THREE.CylinderGeometry(2.3,2.7,1.1,8))
+          const gem=geo(new THREE.SphereGeometry(.78,10,8))
+          for(const x of [-52,52]) for(const z of [-52,52]) {
+            mesh(cap,accent,x,-.05,z)
+            mesh(crystal,jewel,x,.5,z).rotation.y=Math.PI/4
+            for(const t of [9,15,22,30,37]){
+              mesh(gem,jewel,x,0,Math.sign(z)*t)
+              mesh(gem,jewel,Math.sign(x)*t,0,z)
+            }
+          }
+          return
         }
         for(const x of [-53,53]) for(const z of [-53,53]) mesh(geo(new THREE.SphereGeometry(1.4,12,8)),frame,x,.2,z)
         return
@@ -214,19 +271,54 @@ export default function TerrainBoard({ skin, variant, game, selected, coinStyle 
     let frame=0,last=0,disposed=false,isLost=false
     const start=performance.now()
     function wake(){if(!frame&&!disposed&&!isLost)frame=requestAnimationFrame(animate)}
+    // Project only height into the pointer offset. The entire y=0 play plane
+    // stays pinned to its HTML targets, even at the limits of the tilt.
+    const grid=host.parentElement!
+    const tilt=new THREE.Vector2(), targetTilt=new THREE.Vector2()
+    const projection=camera.projectionMatrix.clone()
+    const shear=new THREE.Matrix4()
+    camera.updateMatrixWorld()
+    function pointView(event:PointerEvent) {
+      if(reduced.matches)return
+      const rect=grid.getBoundingClientRect()
+      targetTilt.set(((event.clientX-rect.left)/rect.width-.5)*.56,((event.clientY-rect.top)/rect.height-.5)*.32)
+      wake()
+    }
+    function restView() { targetTilt.set(0,0); wake() }
+    if(collection){
+      grid.addEventListener('pointermove',pointView)
+      grid.addEventListener('pointerdown',pointView)
+      grid.addEventListener('pointerleave',restView)
+      grid.addEventListener('pointercancel',restView)
+    }
+    function updateView() {
+      if(!collection)return false
+      if(reduced.matches)targetTilt.set(0,0)
+      if(tilt.equals(targetTilt))return false
+      tilt.lerp(targetTilt,.28)
+      if(reduced.matches||tilt.distanceToSquared(targetTilt)<.00001)tilt.copy(targetTilt)
+      shear.makeShear(0,0,tilt.x,tilt.y,0,0)
+      camera.projectionMatrix.copy(projection).multiply(camera.matrixWorldInverse).multiply(shear).multiply(camera.matrixWorld)
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+      return !tilt.equals(targetTilt)
+    }
     function animate(now:number){
       frame=0
       if(disposed||isLost)return
       if(document.hidden)return
       if(now-last<40){wake();return}
       last=now
+      const tilting=updateView()
       const active=pieces.tick(now)
       flow.uniforms.time.value=reduced.matches?0:(now-start)/1000
       renderer.render(scene,camera)
-      if(active||flowing&&!reduced.matches)wake()
+      if(tilting||active||flowing&&!reduced.matches)wake()
     }
     const css=getComputedStyle(host.closest('.app')!)
-    const pieces=new PieceLayer(scene,{P1:css.getPropertyValue('--p1').trim()||'#e9d8b6',P2:css.getPropertyValue('--p2').trim()||'#b97960'},wake,host)
+    const figures=new THREE.Group()
+    figures.position.y=collection ? .44 : 0
+    scene.add(figures)
+    const pieces=new PieceLayer(figures,{P1:css.getPropertyValue('--p1').trim()||'#e9d8b6',P2:css.getPropertyValue('--p2').trim()||'#b97960'},wake,host)
     piecesRef.current=pieces
     pieces.sync(latest.current.game,latest.current.selected,latest.current.coinStyle,reduced.matches)
     host.dataset.piecesReady='true'
@@ -242,6 +334,11 @@ export default function TerrainBoard({ skin, variant, game, selected, coinStyle 
     const lost=(e:Event)=>{e.preventDefault();isLost=true;setReady(false);host.dataset.piecesReady='false';cancelAnimationFrame(frame);frame=0}
     renderer.domElement.addEventListener('webglcontextlost',lost)
     return ()=>{
+      grid.removeEventListener('pointermove',pointView)
+      grid.removeEventListener('pointerdown',pointView)
+      grid.removeEventListener('pointerleave',restView)
+      grid.removeEventListener('pointercancel',restView)
+      releaseRelief?.()
       disposed=true;observer.disconnect();reduced.removeEventListener('change',motion);document.removeEventListener('visibilitychange',visibility);cancelAnimationFrame(frame);pieces.dispose();piecesRef.current=null;host.dataset.piecesReady='false'
       renderer.domElement.removeEventListener('webglcontextlost',lost)
       for(const m of new Set(materials))m.dispose()

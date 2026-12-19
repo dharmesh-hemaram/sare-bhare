@@ -1,3 +1,4 @@
+import { basicLaunch, computerTurn, MOVE_LIMIT, withMoveLimit } from './lib/practice'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { VARIANTS, getVariant, applyAction, captureTargets, getPhase, initialGame, legalDestinations, otherPlayer, pieceCount, type GameAction, type GameState, type Player, type VariantId } from '../shared/game'
 import { ApiError, request, sendAction, subscribeRoom, type Session, type Snapshot } from './lib/api'
@@ -5,7 +6,7 @@ import { ensureAccount, isSignInCallback, readAccount, restoreAccount, subscribe
 import { crazyGamesAccount, initializePlatform, inviteLink, isCrazyGames } from './lib/platform'
 import { AccountPanel } from './Components/AccountPanel'
 import { SettingsPanel } from './Components/SettingsPanel'
-import { SKINS, COIN_STYLES, type CoinStyle, type SkinId } from './lib/skins'
+import { SKINS, COIN_STYLES, STYLE_CHOICE, FIXED_SKIN, FIXED_COIN, type CoinStyle, type SkinId } from './lib/skins'
 import { useGameAudio } from './lib/useGameAudio'
 import { GameSetup } from './Components/GameSetup'
 import './App.css'
@@ -15,6 +16,9 @@ import './water.css'
 import './terrain.css'
 import './landscape.css'
 import './pieces.css'
+import './collections.css'
+import { Appearance } from './Components/Appearance'
+import { boardSet } from './lib/collections'
 const TerrainBoard = lazy(() => import('./Components/TerrainBoard'))
 import { CoinArt } from './Components/CoinArt'
 
@@ -24,6 +28,21 @@ const LOCAL_KEY = 'sare-bhare.local.v2'
 const SESSION_KEY = 'sare-bhare.room.v1'
 const STYLE_KEY = 'sare-bhare.style.v1'
 const PROFILE_KEY = 'sare-bhare.guest.v1'
+const TIPS_KEY = 'sare-bhare.tips.v1'
+const SCORE_KEY = 'sare-bhare.score.v1'
+/** Wins in the current run of rematches: one local setup, or one online room. Kept for this tab only. */
+interface Score { key: string; wins: Record<Player, number>; draws: number; counted: string[] }
+function readScore(): Score | null {
+  try {
+    const value = JSON.parse(sessionStorage.getItem(SCORE_KEY) || 'null')
+    return value && typeof value.key === 'string' && Number.isInteger(value.wins?.P1) && Number.isInteger(value.wins?.P2) && Array.isArray(value.counted) ? value : null
+  } catch { return null }
+}
+const newSeries = () => Math.random().toString(36).slice(2, 10)
+type Tip = 'mill' | 'move'
+function readTips(): Partial<Record<Tip, boolean>> {
+  try { const value = JSON.parse(localStorage.getItem(TIPS_KEY) || '{}'); return value && typeof value === 'object' ? value : {} } catch { return {} }
+}
 function readProfile(): string | null {
   try { const value = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); return typeof value?.name === 'string' ? value.name : null } catch { return null }
 }
@@ -56,12 +75,13 @@ function isGameState(value: unknown): value is GameState {
   return true
 }
 
-function readLocal(): { game: GameState; names: Record<Player, string>; started: boolean } {
-  const fallback = { game: initialGame(), names: { P1: 'Player one', P2: 'Player two' }, started: false }
+function readLocal(): { game: GameState; names: Record<Player, string>; started: boolean; series: string; match: number } {
+  const fallback = { game: initialGame(), names: { P1: 'Player one', P2: 'Player two' }, started: false, series: newSeries(), match: 0 }
   try {
     const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null')
     const game = saved?.game as GameState | undefined
-    if (isGameState(game) && typeof saved.names?.P1 === 'string' && typeof saved.names?.P2 === 'string') return { game, names: saved.names, started: saved.started === true || game.history.length > 0 }
+    if (isGameState(game) && typeof saved.names?.P1 === 'string' && typeof saved.names?.P2 === 'string') return { game, names: saved.names, started: saved.started === true || game.history.length > 0,
+      series: typeof saved.series === 'string' ? saved.series : newSeries(), match: Number.isInteger(saved.match) ? saved.match : 0 }
   } catch { /* A fresh game is safe when storage is unavailable or outdated. */ }
   return fallback
 }
@@ -173,6 +193,17 @@ function BoardStones({ game, selected, scope, coinStyle }: { game: GameState; se
   </>
 }
 
+/** The rules engine states the reason from the winner's side; show it with names instead. */
+function resultText(game: GameState, names: Record<Player, string>) {
+  if (!game.winner) return game.result
+  const loser = otherPlayer(game.winner)
+  if (game.history.at(-1)?.kind === 'resign') return `${names[loser]} resigned.`
+  if (getVariant(game).firstMillWins) return `${names[game.winner]} made the first line of three.`
+  const left = pieceCount(game, loser)
+  if (left < 3) return `${names[loser]} has only ${['no stones', 'one stone', 'two stones'][left]} left.`
+  return `${names[loser]} has no legal moves.`
+}
+
 function currentPath(x1: number, y1: number, x2: number, y2: number) {
   const length = Math.hypot(x2 - x1, y2 - y1)
   const steps = Math.max(8, Math.ceil(length / 1.2))
@@ -187,35 +218,52 @@ function currentPath(x1: number, y1: number, x2: number, y2: number) {
 
 function App() {
   const [saved] = useState(readLocal)
-  const [profile, setProfile] = useState<string | null>(readProfile)
+  const [profile, setProfile] = useState<string | null>(()=>basicLaunch?'Guest':readProfile())
+  const [practice,setPractice]=useState(()=>{
+    try{return basicLaunch && localStorage.getItem('sare-bhare.practice')!=='off'}catch{return basicLaunch}
+  })
+  const [draftPractice,setDraftPractice]=useState(practice)
+  // CrazyGames first visit: one Play button; the full setup waits behind Change game.
+  const [quickStart,setQuickStart]=useState(basicLaunch)
   const [helpPage, setHelpPage] = useState(0)
   const [historyPage, setHistoryPage] = useState(0)
-  const [themePage, setThemePage] = useState(0)
-  const [styleTab, setStyleTab] = useState<'board' | 'coins'>('board')
-  const [coinPage, setCoinPage] = useState(0)
   const [coinStyle, setCoinStyle] = useState<CoinStyle>(() => {
-    try { return COIN_STYLES.find(style => style.id === localStorage.getItem('sare-bhare.coins.v1'))?.id ?? 'classic' } catch { return 'classic' }
+    if (!STYLE_CHOICE) return FIXED_COIN
+    try { return COIN_STYLES.find(style => style.id === localStorage.getItem('sare-bhare.coins.v1'))?.id ?? (basicLaunch?'diya':'classic') } catch { return 'classic' }
   })
-  useEffect(() => { try { localStorage.setItem('sare-bhare.coins.v1', coinStyle) } catch { /* Cosmetic preferences are optional. */ } }, [coinStyle])
+  useEffect(() => { if (STYLE_CHOICE) try { localStorage.setItem('sare-bhare.coins.v1', coinStyle) } catch { /* Cosmetic preferences are optional. */ } }, [coinStyle])
   const [local, setLocal] = useState(saved.game)
   const [localNames, setLocalNames] = useState(saved.names)
   const [localStarted, setLocalStarted] = useState(saved.started)
-  const [showSetup, setShowSetup] = useState(() => !readRoom() && !location.hash.includes('room=') && !saved.started)
+  const [localSeries, setLocalSeries] = useState(saved.series)
+  const [localMatch, setLocalMatch] = useState(saved.match)
+  const [score, setScore] = useState(readScore)
+  const [celebrate, setCelebrate] = useState(false)
+  const sawUnfinished = useRef(new Set<string>())
+  const [showSetup, setShowSetup] = useState(() => !readRoom() && (basicLaunch || !location.hash.includes('room=')) && !saved.started)
   const [setupMode, setSetupMode] = useState<'local' | 'online'>('local')
   const [session, setSession] = useState<Session | null>(readRoom)
   const [snapshot, setSnapshot] = useState<Snapshot | null>(() => readRoom()?.snapshot ?? null)
   const [mode, setMode] = useState<'local' | 'online'>(() => readRoom() ? 'online' : 'local')
-  const [dialog, setDialog] = useState<Dialog>(() => location.hash.includes('room=') && !readRoom() ? 'online' : null)
+  const [dialog, setDialog] = useState<Dialog>(() => !basicLaunch && location.hash.includes('room=') && !readRoom() ? 'online' : null)
   const [skin, setSkin] = useState<SkinId>(() => {
-    try { const value = localStorage.getItem(STYLE_KEY); return SKINS.find(s => s.id === value)?.id ?? 'manuscript' } catch { return 'manuscript' }
+    if (!STYLE_CHOICE) return FIXED_SKIN
+    try { const value = localStorage.getItem(STYLE_KEY); return SKINS.find(s => s.id === value)?.id ?? (basicLaunch?'diwali':'manuscript') } catch { return 'manuscript' }
   })
   const [selected, setSelected] = useState<number | null>(null)
+  const [tipsSeen, setTipsSeen] = useState(readTips)
+  // Against the computer: positions at the start of each of the player's turns, newest last.
+  const [undoStack, setUndoStack] = useState<GameState[]>([])
+  const shownTip = useRef<Tip | null>(null)
   const [hints, setHints] = useState(true)
   const [connection, setConnection] = useState<Connection>('connecting')
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
   const [formError, setFormError] = useState('')
-  const [roomName, setRoomName] = useState(() => readProfile() || '')
+  const [roomName, setRoomName] = useState(() => basicLaunch ? 'Guest '+Math.floor(1000+Math.random()*9000) : readProfile() || '')
+  const [platformMuted,setPlatformMuted]=useState(false)
+  const playingRef=useRef(false)
+  const advertisedRoom=useRef<string|null>(null)
   const [roomCode, setRoomCode] = useState(() => new URLSearchParams(location.hash.slice(1)).get('room') || '')
   const [draftNames, setDraftNames] = useState(localNames)
   const [editNames, setEditNames] = useState(localNames)
@@ -241,7 +289,7 @@ function App() {
   const names = mode === 'online' && snapshot
     ? { P1: snapshot.players.P1?.name || 'Player one', P2: snapshot.players.P2?.name || 'Waiting for a friend' }
     : localNames
-  const { sound, toggleSound, selectSound } = useGameAudio(game, mode === 'online' ? `room-${session?.code}` : 'local', Boolean(profile && !showSetup && (mode === 'online' || localStarted)), coinStyle, skin)
+  const { sound, toggleSound, selectSound } = useGameAudio(game, mode === 'online' ? `room-${session?.code}` : 'local', Boolean(profile && !showSetup && (mode === 'online' || localStarted)), coinStyle, skin, platformMuted)
   const rules = getVariant(game)
   const POINTS = rules.points
   const ADJACENCY = rules.adjacency
@@ -249,9 +297,50 @@ function App() {
   const phase = getPhase(game)
   const finished = Boolean(game.winner || game.draw)
   const bothConnected = Boolean(snapshot?.players.P1?.connected && snapshot.players.P2?.connected && connection === 'connected')
-  const canPlay = profile !== null && !showSetup && (mode === 'online' || localStarted) && !finished && !busy && (mode === 'local' || (bothConnected && session?.player === game.turn))
+  const computerGame=mode==='local' && practice
+  const computerPlaying=computerGame && game.turn==='P2'
+  useEffect(()=>{
+    if(!computerPlaying || finished || !localStarted || showSetup || dialog)return
+    const timer=setTimeout(()=>setLocal(withMoveLimit(computerTurn(game))),850)
+    return ()=>clearTimeout(timer)
+  },[computerPlaying,finished,localStarted,showSetup,dialog,game])
+  const canPlay = !computerPlaying && profile !== null && !showSetup && (mode === 'online' || localStarted) && !finished && !busy && (mode === 'local' || (bothConnected && session?.player === game.turn))
   const destinations = selected !== null ? legalDestinations(game, selected) : []
   const targets = captureTargets(game)
+  // One-time teaching at the two moments beginners get lost: the first mill and the switch to moving.
+  const tip: Tip | null = !canPlay ? null : game.capturePending ? (tipsSeen.mill ? null : 'mill') : phase === 'moving' && !tipsSeen.move ? 'move' : null
+  const seeTip = useCallback((name: Tip) => setTipsSeen(previous => {
+    const next = { ...previous, [name]: true }
+    try { localStorage.setItem(TIPS_KEY, JSON.stringify(next)) } catch { /* The tip may show again next visit. */ }
+    return next
+  }), [])
+  const gameKey = mode === 'online' && session && snapshot ? `room:${session.code}:${snapshot.matchId}` : `local:${localSeries}:${localMatch}`
+  const scoreKey = gameKey.slice(0, gameKey.lastIndexOf(':'))
+  const shownScore = score?.key === scoreKey && score.counted.length ? score : null
+  useEffect(() => {
+    // Count a result only for a game seen in progress on this page, so a reload never counts it twice.
+    if (!finished) { sawUnfinished.current.add(gameKey); return }
+    if (!sawUnfinished.current.delete(gameKey)) return
+    setScore(previous => {
+      const base = previous?.key === scoreKey ? previous : { key: scoreKey, wins: { P1: 0, P2: 0 }, draws: 0, counted: [] }
+      if (base.counted.includes(gameKey)) return base
+      const next = { ...base, wins: { ...base.wins }, counted: [...base.counted.slice(-30), gameKey] }
+      if (game.winner) next.wins[game.winner] += 1
+      else next.draws += 1
+      try { sessionStorage.setItem(SCORE_KEY, JSON.stringify(next)) } catch { /* The score lasts until reload. */ }
+      return next
+    })
+    // Celebrate your own wins: never the computer's, and online only on the winner's screen.
+    const winner = game.winner
+    if (winner && (mode === 'online' ? session?.player === winner : !computerGame || winner === 'P1')) setCelebrate(true)
+  }, [finished, gameKey, scoreKey, game.winner, mode, session?.player, computerGame])
+  useEffect(() => { if (!celebrate) return; const timer = setTimeout(() => setCelebrate(false), 2400); return () => clearTimeout(timer) }, [celebrate])
+  useEffect(() => {
+    // A tip counts as seen once the player acts on it.
+    if (shownTip.current && shownTip.current !== tip) seeTip(shownTip.current)
+    shownTip.current = tip
+  }, [tip, seeTip])
+  const collection = boardSet(skin)
   const theme = SKINS.find(s => s.id === skin)!
   const closeDialog = useCallback(() => { setDialog(null); setFormError('') }, [])
   const dismissDialog = useCallback(() => {
@@ -260,7 +349,7 @@ function App() {
     if (!localStarted && !session) setShowSetup(true)
   }, [busy, closeDialog, localStarted, session])
 
-  useEffect(() => { try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ game: local, names: localNames, started: localStarted })) } catch { /* Play still works without storage. */ } }, [local, localNames, localStarted])
+  useEffect(() => { try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ game: local, names: localNames, started: localStarted, series: localSeries, match: localMatch })) } catch { /* Play still works without storage. */ } }, [local, localNames, localStarted, localSeries, localMatch])
   useEffect(() => {
     const resize = () => {
       const height = window.visualViewport?.height ?? window.innerHeight
@@ -272,12 +361,44 @@ function App() {
     window.addEventListener('resize', resize)
     return () => { window.visualViewport?.removeEventListener('resize', resize); window.removeEventListener('resize', resize) }
   }, [])
-  useEffect(() => { try { localStorage.setItem(STYLE_KEY, skin) } catch { /* Style selection remains available. */ } }, [skin])
+  useEffect(() => { if (STYLE_CHOICE) try { localStorage.setItem(STYLE_KEY, skin) } catch { /* Style selection remains available. */ } }, [skin])
   useEffect(() => { if (!notice) return; const timer = setTimeout(() => setNotice(''), 4500); return () => clearTimeout(timer) }, [notice])
   useEffect(() => {
     let disposed = false
     let removeListener: (() => void) | undefined
     async function restore() {
+      if(basicLaunch){
+        const invite=({roomId}:{roomId?:string})=>{
+          const code=roomId?.toUpperCase()
+          if(disposed || !code || !/^[A-Z2-9]{6}$/.test(code) || sessionRef.current?.code===code)return
+          if(sessionRef.current){setNotice('Leave your current room before joining another.');return}
+          setRoomCode(code);setFormError('');setDialog('online')
+        }
+        const sdk=await initializePlatform()
+        if(disposed)return
+        if(!sdk){invite({roomId:new URLSearchParams(location.search).get('roomId')||undefined});return}
+        const settings=(value:{muteAudio?:boolean})=>setPlatformMuted(Boolean(value?.muteAudio))
+        settings(sdk.game.settings||{})
+        const identity=async()=>{
+          const user=sdk.user.isUserAccountAvailable ? await sdk.user.getUser().catch(()=>null) : null
+          if(!disposed)setRoomName(user?.username?.trim().slice(0,24)||'Guest '+Math.floor(1000+Math.random()*9000))
+        }
+        const onIdentity=()=>{void identity()}
+        sdk.game.addJoinRoomListener(invite)
+        sdk.game.addSettingsChangeListener(settings)
+        sdk.user.addAuthListener(onIdentity)
+        removeListener=()=>{
+          sdk.game.removeJoinRoomListener(invite)
+          sdk.game.removeSettingsChangeListener(settings)
+          sdk.user.removeAuthListener(onIdentity)
+        }
+        const code=await sdk.game.getInviteParam('roomId')
+        if(disposed)return
+        if(code)invite({roomId:code})
+        else if(sdk.game.isInstantMultiplayer && !sessionRef.current){setSetupMode('online');setShowSetup(true)}
+        await identity()
+        return
+      }
       const sdk = await initializePlatform()
       const account = isCrazyGames ? await crazyGamesAccount() : await restoreAccount()
       if (disposed) return
@@ -301,13 +422,23 @@ function App() {
     let disposed = false
     void initializePlatform().then(sdk => {
       if (!sdk || disposed) return
-      if (profile && !showSetup && (mode === 'online' || localStarted)) sdk.game.gameplayStart()
-      else sdk.game.gameplayStop()
-      if (session && !snapshot?.players.P2) return sdk.game.showInviteButton({ roomId: session.code })
-      sdk.game.hideInviteButton()
-    }).catch(error => setNotice(error instanceof Error ? error.message : 'CrazyGames gameplay update failed.'))
+      const playing=Boolean(profile && !showSetup && !dialog && !finished && (mode==='online'?bothConnected:localStarted))
+      if(playing!==playingRef.current){
+        if(playing)sdk.game.gameplayStart()
+        else sdk.game.gameplayStop()
+        playingRef.current=playing
+      }
+      const room=mode==='online' && session && connection==='connected' ? session.code : null
+      const joinable=!snapshot?.players.P2 && !finished
+      const key=room ? room+':'+joinable : null
+      if(advertisedRoom.current!==key){
+        if(room)sdk.game.updateRoom({roomId:room,isJoinable:joinable,inviteParams:{roomId:room}})
+        else sdk.game.leftRoom()
+        advertisedRoom.current=key
+      }
+    }).catch(()=>{ /* Manual room codes still work if the platform is unavailable. */ })
     return () => { disposed = true }
-  }, [profile, showSetup, mode, localStarted, session, snapshot?.players.P2])
+  }, [profile, showSetup, mode, localStarted, session, snapshot?.players.P2, bothConnected, finished, dialog, connection])
   useEffect(() => {
     const container = historyContainer.current
     container?.scrollTo({ top: container.scrollHeight, behavior: 'instant' })
@@ -320,6 +451,7 @@ function App() {
     }, connected => setConnection(connected ? 'connected' : 'disconnected'), setNotice)
   }, [session, mode])
   useEffect(() => {
+    if(basicLaunch)return
     const followInvite = () => {
       const code = new URLSearchParams(location.hash.slice(1)).get('room')
       if (!code || code === session?.code) return
@@ -337,7 +469,13 @@ function App() {
         setBusy(true)
         const next = await sendAction(session, action, game.revision, snapshot?.matchId ?? session.snapshot.matchId)
         setSnapshot(previous => !previous || next.game.revision >= previous.game.revision ? next : previous)
-      } else setLocal(applyAction(game, game.turn, action))
+      } else {
+        const next = applyAction(game, game.turn, action)
+        if (practice) {
+          if (game.turn === 'P1' && !game.capturePending) setUndoStack(stack => [...stack.slice(-49), game])
+          setLocal(withMoveLimit(next))
+        } else setLocal(next)
+      }
       setSelected(null)
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Please try that move again.')
@@ -377,6 +515,7 @@ function App() {
   }
 
   async function enterRoom(join: boolean, resumeCode?: string) {
+    if (busy) return
     if (!roomName.trim()) { setFormError('Add your name so your friend knows who is playing.'); return }
     const code = (resumeCode ?? roomCode).trim().toUpperCase()
     if (join && !/^[A-Z2-9]{6}$/.test(code)) { setFormError('Enter the six-character room code.'); return }
@@ -391,7 +530,7 @@ function App() {
       next.accountId = account.account.id
       setSession(next); setSnapshot(next.snapshot); setConnection('connecting'); setMode('online'); setSelected(null); setShowSetup(false)
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(next)) } catch { setNotice('Keep this tab open to retain your room seat.') }
-      history.replaceState(null, '', `${location.pathname}${location.search}#room=${next.code}`)
+      if(!isCrazyGames)history.replaceState(null, '', `${location.pathname}${location.search}#room=${next.code}`)
       closeDialog()
     } catch (error) { setFormError(error instanceof Error ? error.message : 'Cannot connect to the game server. Try local play for now.') }
     finally { setBusy(false) }
@@ -415,18 +554,48 @@ function App() {
   }
 
   function openSetup() {
-    setDraftNames(localNames)
+    setDraftPractice(practice)
+    setDraftNames(practice?{...localNames,P2:""}:localNames)
     setDraftVariant(game.variant)
+    if(basicLaunch && mode==='online' && (finished || !bothConnected)){
+      setSession(null);setSnapshot(null);setMode('local')
+      try{sessionStorage.removeItem(SESSION_KEY)}catch{ /* In-memory seat cleared. */ }
+    }
     setSetupMode(mode)
     setFormError('')
     setShowSetup(true)
   }
 
+  // Same settings, and whoever moved second last game moves first.
+  function rematchLocal() {
+    const next = initialGame(local.variant)
+    next.turn = otherPlayer(local.history[0]?.player ?? 'P1')
+    setLocal(next)
+    setUndoStack([])
+    setLocalMatch(match => match + 1)
+    setSelected(null)
+    closeDialog()
+  }
+
+  // Back to the start of the player's previous turn, taking back the computer's reply too.
+  function undo() {
+    const previous = undoStack.at(-1)
+    if (!previous) return
+    setUndoStack(stack => stack.slice(0, -1))
+    setLocal(previous)
+    setSelected(null)
+  }
+
   function startMatch() {
     if (busy) return
     if (setupMode === 'online') { void enterRoom(false); return }
+    setPractice(draftPractice)
+    if(basicLaunch)try{localStorage.setItem('sare-bhare.practice',draftPractice?'on':'off')}catch{ /* Session only */ }
     setLocal(initialGame(draftVariant))
-    setLocalNames({ P1: draftNames.P1.trim() || 'Player one', P2: draftNames.P2.trim() || 'Player two' })
+    setUndoStack([])
+    setLocalSeries(newSeries())
+    setLocalMatch(0)
+    setLocalNames({ P1: draftNames.P1.trim() || 'Player one', P2: draftPractice ? 'Computer' : draftNames.P2.trim() || 'Player two' })
     if (!accountSession || accountSession.provider === 'guest') {
       const name = draftNames.P1.trim() || 'Player one'
       setProfile(name)
@@ -437,14 +606,15 @@ function App() {
     setSession(null)
     setSnapshot(null)
     try { sessionStorage.removeItem(SESSION_KEY) } catch { /* Local play does not need storage. */ }
-    history.replaceState(null, '', `${location.pathname}${location.search}`)
+    if(!isCrazyGames)history.replaceState(null, '', `${location.pathname}${location.search}`)
     setSelected(null)
     setShowSetup(false)
     closeDialog()
   }
 
+  const quickSetup = quickStart && showSetup && !localStarted && !session && setupMode === 'local'
   function setupForm() {
-    return <GameSetup variant={draftVariant} mode={setupMode} names={draftNames} onlineName={roomName}
+    return <GameSetup quick={quickSetup && dialog !== 'new'} onCustomize={() => setQuickStart(false)} practice={draftPractice} onPractice={setDraftPractice} variant={draftVariant} mode={setupMode} names={draftNames} onlineName={roomName}
       busy={busy} error={formError} replacing={localStarted && local.history.length > 0 && !local.winner}
       onVariant={setDraftVariant} onMode={setSetupMode} onNames={setDraftNames} onOnlineName={setRoomName}
       onStart={startMatch} onJoin={() => { setFormError(''); setDialog('online') }}
@@ -452,25 +622,27 @@ function App() {
   }
 
   const waiting = mode === 'online' && !bothConnected
-  const theirTurn = mode === 'online' && session?.player !== game.turn
+  const theirTurn = computerPlaying || mode === 'online' && session?.player !== game.turn
   const title = game.winner ? `${names[game.winner]} wins.` : game.draw ? 'A game well played.' : waiting ? !snapshot?.players.P2 ? 'Better with a friend.' : 'A moment to reconnect.' : game.capturePending ? 'Three in a row.' : `${names[game.turn]}’s turn.`
-  const instruction = game.winner ? game.result || 'Ready for another round?' : game.draw ? game.result : waiting ? !snapshot?.players.P2 ? 'Share your room link and invite someone to the board.' : 'Play resumes when you are both connected.' : theirTurn ? `${names[game.turn]} is ${game.capturePending ? 'choosing a stone to capture' : phase === 'placing' ? 'placing a stone' : 'thinking about a move'}.` : game.capturePending ? 'You made a mill. Choose any opposing stone to capture.' : phase === 'placing' ? 'Choose an empty point to place a stone.' : selected !== null ? 'Choose a connected empty point to move your selected stone.' : 'Select your stone, then a connected empty point.'
+  const instruction = game.winner ? resultText(game, names) : game.draw ? game.result : waiting ? !snapshot?.players.P2 ? 'Share your room link and invite someone to the board.' : 'Play resumes when you are both connected.' : theirTurn ? `${names[game.turn]} is ${game.capturePending ? 'choosing a stone to capture' : phase === 'placing' ? 'placing a stone' : 'thinking about a move'}.` : game.capturePending ? 'You made a mill. Choose any opposing stone to capture.' : phase === 'placing' ? 'Choose an empty point to place a stone.' : selected !== null ? 'Choose a connected empty point to move your selected stone.' : 'Select your stone, then a connected empty point.'
   const guideRules = showSetup || dialog === 'new' ? getVariant(draftVariant) : rules
   const lastSkip = game.history.at(-1)?.kind === 'skip' ? game.history.at(-1) : null
 
-  return <div className="app" data-screen={!profile ? 'entry' : showSetup ? 'setup' : 'match'} data-theme={skin} data-coin-style={coinStyle} style={{ '--slide-duration': theme.motion.duration, '--slide-easing': theme.motion.easing } as CSSProperties}>
+  return <div className="app" data-screen={!profile ? 'entry' : showSetup ? 'setup' : 'match'} data-theme={skin} data-collection={collection?.id} data-coin-style={coinStyle} style={{
+    '--board-bg':collection?.edge, '--board-line':collection?.path, '--board-text':collection?.accent,
+    '--slide-duration': theme.motion.duration, '--slide-easing': theme.motion.easing } as CSSProperties}>
     <header className="site-header">
       <div className="brand" aria-label="Sare Bhare">
         <span className="brand-mark" aria-hidden="true"><img className="brand-icon" src={`${import.meta.env.BASE_URL}brand/sare-bhare-icon.svg?v=board`} alt="" /></span>
         <span><span className="brand-name">sare bhare<span>.</span></span><span className="brand-sub">A meeting of minds</span></span>
       </div>
-      <div className="header-actions"><button className="icon-button" aria-label="Settings" onClick={() => setDialog('settings')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3Z" /><circle cx="12" cy="12" r="3" /></svg></button><button className="text-button" onClick={() => setDialog('account')}>Account</button><button className="text-button" aria-label="How to play" onClick={() => setDialog('rules')}><Icon name="help" /><span>How to play</span></button><span className="header-divider" /><button className="icon-button" onClick={toggleSound} aria-label={sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={sound}><Icon name={sound ? 'sound' : 'mute'} /></button></div>
+      <div className="header-actions">{!basicLaunch && <><button className="icon-button" aria-label="Settings" onClick={() => setDialog('settings')}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 3-1 3-3 1-2 5 2 5 3 1 1 3h6l1-3 3-1 2-5-2-5-3-1-1-3Z" /><circle cx="12" cy="12" r="3" /></svg></button><button className="text-button" onClick={() => setDialog('account')}>Account</button></>}<button className="text-button" aria-label="How to play" onClick={() => setDialog('rules')}><Icon name="help" /><span>How to play</span></button><span className="header-divider" /><button className="icon-button" disabled={platformMuted} onClick={toggleSound} aria-label={sound ? 'Turn sound off' : 'Turn sound on'} aria-pressed={sound}><Icon name={sound ? 'sound' : 'mute'} /></button></div>
     </header>
 
-    {!profile ? <main className="entry-page"><section className="entry-card"><p className="eyebrow">WELCOME TO SARE BHARE</p><h1>A board.<br />A friend.<br /><em>Your next move.</em></h1><p>Simple stones. Clever moves.</p><div className="entry-actions"><button className="button primary setup-start" onClick={() => setDialog('account')}>Sign in with email <span aria-hidden="true">→</span></button><button className="button secondary setup-start" onClick={() => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: 'Guest' })) } catch { /* Session still works. */ } setProfile('Guest'); setRoomName(''); setDraftNames({ P1: '', P2: '' }); setShowSetup(true) }}>Play as guest</button></div><small>Guest? Choose player names when you set up a match.</small></section></main> : showSetup ? <main className="setup-page"><div className="setup-heading"><p className="eyebrow">SARE BHARE</p><h1>Before the first move.</h1><p>Choose a board and how you’ll play.</p></div><div className="setup-card">{setupForm()}</div></main> : <main className="page match-page">
+    {!profile ? <main className="entry-page"><section className="entry-card"><p className="eyebrow">WELCOME TO SARE BHARE</p><h1>A board.<br />A friend.<br /><em>Your next move.</em></h1><p>Simple stones. Clever moves.</p><div className="entry-actions"><button className="button primary setup-start" onClick={() => setDialog('account')}>Sign in with email <span aria-hidden="true">→</span></button><button className="button secondary setup-start" onClick={() => { try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: 'Guest' })) } catch { /* Session still works. */ } setProfile('Guest'); setRoomName(''); setDraftNames({ P1: '', P2: '' }); setShowSetup(true) }}>Play as guest</button></div><small>Guest? Choose player names when you set up a match.</small></section></main> : showSetup ? <main className="setup-page"><div className="setup-heading"><p className="eyebrow">SARE BHARE</p><h1>{quickSetup ? 'Line up three.' : 'Before the first move.'}</h1><p>{quickSetup ? 'Make a mill, capture a stone, outsmart your rival.' : 'Choose a board and how you’ll play.'}</p></div><div className="setup-card">{setupForm()}</div></main> : <main className="page match-page">
       <div className="game-layout">
         <section className="play-column" aria-label="Game board and controls">
-          <div className="play-toolbar match-toolbar"><div className="match-meta" aria-label="Match settings"><strong>{rules.stones} stones</strong><span>{mode === 'local' ? 'Same device' : 'Private online room'}</span></div><button className="text-button style-trigger" onClick={() => { setThemePage(Math.floor(SKINS.findIndex(s => s.id === skin) / 4)); setCoinPage(Math.floor(COIN_STYLES.findIndex(s => s.id === coinStyle) / 4)); setDialog('styles') }} aria-label="Board & stones"><Icon name="style" size={16} /><span>Board & stones</span></button></div>
+          <div className="play-toolbar match-toolbar">{tip && !dialog ? <div className="board-tip" role="status"><span>{tip === 'mill' ? `You made a mill! Tap a ${theme.colors[otherPlayer(game.turn)].toLowerCase()} stone to remove it.` : 'All stones placed. Now tap your stone, then a free point next to it.'}</span><button className="icon-button" aria-label="Dismiss tip" onClick={() => seeTip(tip)}><Icon name="close" size={14} /></button></div> : <div className="match-meta" aria-label="Match settings"><strong>{rules.stones} stones</strong><span>{practice && mode==='local' ? 'Computer' : mode === 'local' ? 'Same device' : 'Private online room'}</span>{shownScore && <span className="match-score" aria-label={`Score: ${names.P1} ${shownScore.wins.P1}, ${names.P2} ${shownScore.wins.P2}${shownScore.draws ? `, ${shownScore.draws} drawn` : ''}`}>Score {shownScore.wins.P1} – {shownScore.wins.P2}</span>}</div>}{STYLE_CHOICE && <button className={`text-button style-trigger ${tip && !dialog ? 'compact' : ''}`} onClick={() => setDialog('styles')} aria-label="Board & stones"><Icon name="style" size={16} /><span>Board & stones</span></button>}</div>
 
           <div className="board-slot"><div className="board-shell" aria-label={`${theme.name} board`}>
             <div className="board-grid" role="group" aria-label={`${POINTS.length}-point Sare Bhare board. Use Tab or arrow keys to navigate; Enter or Space to play.`}>
@@ -492,20 +664,21 @@ function App() {
               <BoardStones key={`${mode === 'online' && session ? session.code : 'local'}-${game.variant}`} game={game} selected={selected} coinStyle={coinStyle} scope={mode === 'online' && session ? `room-${session.code}` : `local-${game.variant}`} />
             </div>
           </div>
-          </div><div className="board-caption"><span><i className="caption-dot" />{finished ? 'Game complete' : game.capturePending ? 'Mill formed · capture a stone' : phase === 'placing' ? `${rules.stones} stones · Place your stones` : `${rules.stones} stones · Move your stones`}</span><label className="hints-toggle"><input type="checkbox" checked={hints} onChange={e => setHints(e.target.checked)} />Show hints</label></div>
+          {celebrate && <div className="celebration" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} data-tone={i % 3} style={{ '--a': `${i * 15}deg`, '--d': 30 + (i * 7) % 16, '--t': `${(i % 4) * 70}ms` } as CSSProperties} />)}</div>}
+          </div><div className="board-caption"><span><i className="caption-dot" />{finished ? 'Game complete' : game.capturePending ? 'Mill formed · capture a stone' : computerGame && game.quietTurns >= MOVE_LIMIT - 10 ? `No capture in ${game.quietTurns} moves · draw at ${MOVE_LIMIT}` : phase === 'placing' ? `${rules.stones} stones · Place your stones` : `${rules.stones} stones · Move your stones`}</span><label className="hints-toggle"><input type="checkbox" checked={hints} onChange={e => setHints(e.target.checked)} />Show hints</label></div>
           {lastSkip && <p className="skip-note" role="status">{names[lastSkip.player]} has no legal moves. Turn skipped.</p>}
 
         </section>
 
         <aside className="game-sidebar" aria-label="Match details">
-          <div className={`turn-card ${finished ? 'complete' : ''}`} aria-live="polite" aria-atomic="true"><div className="turn-label"><span className="turn-indicator" data-player={game.winner || game.turn} />{finished ? 'THE FINAL MOVE' : waiting ? 'YOUR PRIVATE TABLE' : theirTurn ? 'TAKE A BREATH' : game.capturePending ? 'A CLEVER CONNECTION' : 'THE BOARD IS YOURS'}</div><h2 className="turn-title">{title}</h2><p className="turn-copy">{instruction}</p>{finished && (mode === 'local' ? <button className="button primary" onClick={openSetup}>Play again<Icon name="arrow" size={16} /></button> : <button className="button primary" disabled={busy || !bothConnected || Boolean(session && snapshot?.rematch.includes(session.player))} onClick={() => void rematch()}>{session && snapshot?.rematch.includes(session.player) ? 'Waiting for their rematch…' : snapshot?.rematch.length ? 'Accept rematch' : 'Play again together'}</button>)}</div>
+          <div className={`turn-card ${finished ? 'complete' : ''} ${celebrate ? 'celebrate' : ''}`} aria-live="polite" aria-atomic="true"><div className="turn-label"><span className="turn-indicator" data-player={game.winner || game.turn} />{finished ? 'THE FINAL MOVE' : waiting ? 'YOUR PRIVATE TABLE' : theirTurn ? 'TAKE A BREATH' : game.capturePending ? 'A CLEVER CONNECTION' : 'THE BOARD IS YOURS'}</div><h2 className="turn-title">{title}</h2><p className="turn-copy">{instruction}</p>{finished && (mode === 'local' ? <div className="turn-actions"><button className="button primary" onClick={rematchLocal}>Play again<Icon name="arrow" size={16} /></button><button className="text-button" onClick={openSetup}>Change game</button></div> : <button className="button primary" disabled={busy || !bothConnected || Boolean(session && snapshot?.rematch.includes(session.player))} onClick={() => void rematch()}>{session && snapshot?.rematch.includes(session.player) ? 'Waiting for their rematch…' : snapshot?.rematch.length ? 'Accept rematch' : 'Play again together'}</button>)}</div>
           <div className="players-list">{PLAYERS.map(player => <div className={`player-card ${!finished && game.turn === player ? 'active' : ''}`} key={player}>
-            <div className="player-top"><span className="player-avatar" data-player={player}><span /></span><div className="player-identity"><h3 className="player-name">{mode === 'local' ? <button className="player-name-edit" aria-label={`Edit ${player === 'P1' ? 'player one' : 'player two'} name`} onClick={() => { setEditNames(localNames); setDialog('names') }}><span>{names[player]}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z" /></svg></button> : <>{names[player]}{session?.player === player && <small> (you)</small>}</>}</h3><span className="player-color">{theme.colors[player]} stones</span></div>{!finished && game.turn === player && <span className="player-turn">{game.capturePending ? 'Capture' : 'To play'}</span>}{game.winner === player && <span className="player-turn">Winner</span>}</div>
+            <div className="player-top"><span className="player-avatar" data-player={player}><span /></span><div className="player-identity"><h3 className="player-name">{!practice && mode === 'local' ? <button className="player-name-edit" aria-label={`Edit ${player === 'P1' ? 'player one' : 'player two'} name`} onClick={() => { setEditNames(localNames); setDialog('names') }}><span>{names[player]}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z" /></svg></button> : <>{names[player]}{session?.player === player && <small> (you)</small>}</>}</h3><span className="player-color">{theme.colors[player]} stones</span></div>{!finished && game.turn === player && <span className="player-turn">{game.capturePending ? 'Capture' : 'To play'}</span>}{game.winner === player && <span className="player-turn">Winner</span>}</div>
             <div className="player-stats"><span className="stat"><strong>{pieceCount(game, player)}</strong> on board</span><span className="stat"><strong>{rules.stones - game.placed[player]}</strong> in hand</span><span className="stat"><strong>{game.placed[player] - pieceCount(game, player)}</strong> lost</span></div>
             <div className="reserve-stones" aria-label={`${rules.stones - game.placed[player]} stones remaining in hand`}>{Array.from({ length: rules.stones }, (_, index) => <i key={index} data-player={player} data-used={index >= rules.stones - game.placed[player]} />)}</div>
           </div>)}</div>
 
-          <div className="match-tools"><button className="text-button" onClick={() => { setHistoryPage(Math.max(0, Math.ceil(game.history.length / 5) - 1)); setDialog('history') }}>History <span>{game.history.length}</span></button>{mode === 'online' && <button className="text-button" onClick={() => setDialog('room')}>Room & invite</button>}</div>
+          <div className="match-tools"><button className="text-button" onClick={() => { setHistoryPage(Math.max(0, Math.ceil(game.history.length / 5) - 1)); setDialog('history') }}>History <span>{game.history.length}</span></button>{mode === 'online' && <button className="text-button" onClick={() => setDialog('room')}>Room & invite</button>}{mode === 'local' && practice && <button className="text-button" disabled={!undoStack.length} onClick={undo}>Undo</button>}</div>
           <div className="sidebar-actions"><button className="text-button" onClick={() => { if (mode === 'local' || finished || !bothConnected) { openSetup(); if (mode === 'online' && !bothConnected) setSetupMode('local') } else setDialog('resign') }} disabled={busy}><Icon name={mode === 'local' || finished ? 'refresh' : 'close'} size={15} />{mode === 'online' && !finished && !bothConnected ? 'Leave room' : mode === 'local' || finished ? 'New game' : 'Resign game'}</button><span className="mode-status">{mode === 'local' ? 'Saved on this device' : 'Private · live game'}</span></div>
         </aside>
       </div>
@@ -517,7 +690,7 @@ function App() {
     {dialog === 'account' && <Modal title="Your player account" close={closeDialog}><AccountPanel account={accountSession} onAccount={updateAccount} onResume={code => { setRoomCode(code); void enterRoom(true, code) }} /></Modal>}
 
     {profile && dialog === 'rules' && <Modal title="How to play" close={closeDialog}><p className="rules-version">{guideRules.name}</p><div className="help-page"><h3>{['Place your stones', 'Make a mill', 'Move and win', 'Your controls'][helpPage]}</h3><p>{[
-`Take turns placing your ${guideRules.stones} stones on empty points. Player one begins.`,
+`Take turns placing your ${guideRules.stones} stones on empty points. Player one begins; each rematch swaps who goes first.`,
 guideRules.firstMillWins ? 'Three stones along a marked straight line win immediately. There are no captures in this version.' : 'Make three along a marked straight line to capture any opposing stone, even one in a mill. A double mill earns one capture. Finish the capture before the next turn.',
 guideRules.firstMillWins ? 'After placement, move to adjacent connected empty points until a player makes a mill.' : 'After placement, select a stone and move it to an adjacent empty point. There is no flying. Reduce your rival to two stones to win. Blocked players skip; a full twelve-stone board draws after pending captures.',
 'Tap or click to place. To move, select your stone, then its destination. Keyboard: Tab or arrow keys to navigate, Enter or Space to play, Escape to deselect.'
@@ -527,9 +700,12 @@ guideRules.firstMillWins ? 'After placement, move to adjacent connected empty po
 
     {profile && dialog === 'room' && session && <Modal title="Your private room" close={closeDialog}><p className="modal-copy">{bothConnected ? 'Both players connected' : 'Waiting for your friend to connect'}</p><p className="room-code">{session.code}</p><button className="button primary" onClick={() => void copyInvite()}>Copy invite</button></Modal>}
 
-    {profile && dialog === 'styles' && <Modal title="Board & coins" close={closeDialog}><div className="style-tabs" aria-label="Customize appearance"><button className={styleTab === 'board' ? 'active' : ''} aria-pressed={styleTab === 'board'} onClick={() => setStyleTab('board')}>Board themes <span>{SKINS.length}</span></button><button className={styleTab === 'coins' ? 'active' : ''} aria-pressed={styleTab === 'coins'} onClick={() => setStyleTab('coins')}>Coin styles <span>{COIN_STYLES.length}</span></button></div>{styleTab === 'board' ? <><div className="theme-grid">{SKINS.slice(themePage * 4, themePage * 4 + 4).map(style => <button key={style.id} className={`theme-option ${skin === style.id ? 'selected' : ''}`} aria-pressed={skin === style.id} onClick={() => setSkin(style.id)}><span className="theme-preview scene-preview" data-theme={style.id} style={{ backgroundImage: `url(${import.meta.env.BASE_URL}themes-3d/${style.id}.png)` }}><span className="theme-stone" data-player="P1" /><span className="theme-stone" data-player="P2" /></span><span className="theme-name">{style.name}{skin === style.id && <span aria-hidden="true"> ✓</span>}</span><span className="theme-desc">{style.description}</span></button>)}</div><div className="pager theme-pager"><button className="text-button" disabled={themePage === 0} onClick={() => setThemePage(themePage - 1)}>Previous themes</button><span>{themePage + 1} / {Math.ceil(SKINS.length / 4)}</span><button className="text-button" disabled={(themePage + 1) * 4 >= SKINS.length} onClick={() => setThemePage(themePage + 1)}>More themes</button></div></> : <><div className="theme-grid coin-grid">{COIN_STYLES.slice(coinPage * 4, coinPage * 4 + 4).map(style => <button className={`theme-option ${coinStyle === style.id ? 'selected' : ''}`} key={style.id} aria-pressed={coinStyle === style.id} onClick={() => setCoinStyle(style.id)}><span className="coin-preview piece-preview" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}pieces-3d/${style.id}.png)` }}><span className="sample-coin" data-player="P1"><CoinArt kind={style.id} /></span><span className="sample-coin" data-player="P2"><CoinArt kind={style.id} /></span></span><span className="theme-name">{style.name}{coinStyle === style.id && ' ✓'}</span><span className="theme-desc">{style.description}</span></button>)}</div><div className="pager theme-pager"><button className="text-button" disabled={coinPage === 0} onClick={() => setCoinPage(coinPage - 1)}>Previous coins</button><span>{coinPage + 1} / {Math.ceil(COIN_STYLES.length / 4)}</span><button className="text-button" disabled={(coinPage + 1) * 4 >= COIN_STYLES.length} onClick={() => setCoinPage(coinPage + 1)}>More coins</button></div></>}<button className="button primary" onClick={closeDialog}>Back to the board<Icon name="arrow" size={16} /></button></Modal>}
+    {STYLE_CHOICE && profile && dialog === 'styles' && <Modal title="Board & coins" close={closeDialog}>
+      <Appearance skin={skin} coin={coinStyle} onSkin={setSkin} onCoin={setCoinStyle} />
+      <button className="button primary" onClick={closeDialog}>Back to the board<Icon name="arrow" size={16} /></button>
+    </Modal>}
 
-    {profile && dialog === 'online' && <Modal title="Join your friend." close={dismissDialog} locked={busy}><p className="modal-copy">Enter your name and room code. You’ll play the version chosen by your host.</p><form onSubmit={e => { e.preventDefault(); void enterRoom(true) }}><fieldset className="join-fieldset" disabled={busy}><div className="field"><label htmlFor="join-name">Your name</label><input id="join-name" value={roomName} onChange={e => setRoomName(e.target.value)} maxLength={24} placeholder="What should we call you?" autoComplete="nickname" required /></div><div className="field"><label htmlFor="room-code">Room code</label><input id="room-code" value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} maxLength={6} minLength={6} placeholder="ABC234" autoCapitalize="characters" autoComplete="off" spellCheck={false} required /></div>{formError && <p className="form-error" role="alert">{formError}</p>}<button className="button primary setup-start" type="submit">{busy ? 'Joining…' : 'Join room'}<Icon name="arrow" size={16} /></button></fieldset></form></Modal>}
+    {profile && dialog === 'online' && <Modal title="Join your friend." close={dismissDialog} locked={busy}><p className="modal-copy">{basicLaunch?'Check the room code.':'Enter your name and room code.'} You’ll play the version chosen by your host.</p><form onSubmit={e => { e.preventDefault(); void enterRoom(true) }}><fieldset className="join-fieldset" disabled={busy}><div className="field"><label htmlFor="join-name">Your name</label><input id="join-name" readOnly={basicLaunch} value={roomName} onChange={e => setRoomName(e.target.value)} maxLength={24} placeholder="What should we call you?" autoComplete="nickname" required /></div><div className="field"><label htmlFor="room-code">Room code</label><input id="room-code" value={roomCode} onChange={e => setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} maxLength={6} minLength={6} placeholder="ABC234" autoCapitalize="characters" autoComplete="off" spellCheck={false} required /></div>{formError && <p className="form-error" role="alert">{formError}</p>}<button className="button primary setup-start" type="submit">{busy ? 'Joining…' : 'Join room'}<Icon name="arrow" size={16} /></button></fieldset></form></Modal>}
 
     {profile && dialog === 'new' && <Modal title="Set up a new game." close={dismissDialog} locked={busy}>{setupForm()}</Modal>}
 

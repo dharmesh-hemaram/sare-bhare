@@ -1,6 +1,9 @@
+import { basicLaunch } from '../lib/practice'
 import { VARIANTS, getVariant, type Player, type VariantId } from '../../shared/game'
 
 interface GameSetupProps {
+  practice:boolean
+  onPractice:(value:boolean)=>void
   variant: VariantId
   mode: 'local' | 'online'
   names: Record<Player, string>
@@ -15,16 +18,29 @@ interface GameSetupProps {
   onStart: () => void
   onJoin: () => void
   onCancel?: () => void
+  /** First visit: one Play button with the defaults, and the full form behind Change game. */
+  quick?: boolean
+  onCustomize?: () => void
 }
 
 export function GameSetup(props: GameSetupProps) {
   const selected = getVariant(props.variant)
+  if (props.quick) return <form className="game-setup quick-start" onSubmit={event => { event.preventDefault(); props.onStart() }}>
+    <button className="button primary setup-start quick-play" type="submit">Play<span aria-hidden="true">→</span></button>
+    <p className="quick-meta">{props.practice ? 'Against the computer' : props.mode === 'online' ? 'Private online room' : 'Two players, one device'} · {selected.stones} stones · You move first</p>
+    <button type="button" className="text-button quick-change" onClick={props.onCustomize}>Change game</button>
+  </form>
   return <form className="game-setup" onSubmit={event => { event.preventDefault(); props.onStart() }}>
     <fieldset disabled={props.busy}>
-      <legend className="setup-section-title">Play with a friend</legend>
-      <div className="setup-modes" aria-label="Choose play mode">
+      <legend className="setup-section-title">{basicLaunch?'Choose an opponent':'Play with a friend'}</legend>
+      <div className={basicLaunch?'setup-modes platform-modes':'setup-modes'} aria-label="Choose play mode">
+        {basicLaunch ? <>
+          <button type="button" className={props.mode==='local'&&props.practice?'active':''} aria-pressed={props.mode==='local'&&props.practice} onClick={()=>{props.onMode('local');props.onPractice(true)}}>Computer</button>
+          <button type="button" className={props.mode==='local'&&!props.practice?'active':''} aria-pressed={props.mode==='local'&&!props.practice} onClick={()=>{props.onMode('local');props.onPractice(false)}}>Same device</button>
+          <button type="button" className={props.mode==='online'?'active':''} aria-pressed={props.mode==='online'} onClick={()=>props.onMode('online')}>Online room</button>
+        </> : <>
         <button type="button" className={props.mode === 'local' ? 'active' : ''} aria-pressed={props.mode === 'local'} onClick={() => props.onMode('local')}>Same device</button>
-        <button type="button" className={props.mode === 'online' ? 'active' : ''} aria-pressed={props.mode === 'online'} onClick={() => props.onMode('online')}>Online room</button>
+        <button type="button" className={props.mode === 'online' ? 'active' : ''} aria-pressed={props.mode === 'online'} onClick={() => props.onMode('online')}>Online room</button></>}
       </div>
       <p className="setup-section-title" id="version-label">Choose your game</p>
       <div className="setup-variants" role="group" aria-labelledby="version-label">
@@ -41,13 +57,13 @@ export function GameSetup(props: GameSetupProps) {
       <div className="setup-fields">
         {props.mode === 'local' ? <>
           <div className="field"><label htmlFor="player-one-name">Player one</label><input id="player-one-name" value={props.names.P1} onChange={event => props.onNames({ ...props.names, P1: event.target.value })} maxLength={24} placeholder="Player one" autoComplete="off" /></div>
-          <div className="field"><label htmlFor="player-two-name">Player two</label><input id="player-two-name" value={props.names.P2} onChange={event => props.onNames({ ...props.names, P2: event.target.value })} maxLength={24} placeholder="Player two" autoComplete="off" /></div>
-        </> : <div className="field"><label htmlFor="online-player-name">Your name</label><input id="online-player-name" value={props.onlineName} onChange={event => props.onOnlineName(event.target.value)} maxLength={24} placeholder="Your name" autoComplete="nickname" required /></div>}
+          <div className="field"><label htmlFor="player-two-name">Player two</label><input id="player-two-name" disabled={props.practice} value={props.practice?'Computer':props.names.P2} onChange={event => props.onNames({ ...props.names, P2: event.target.value })} maxLength={24} placeholder="Player two" autoComplete="off" /></div>
+        </> : <div className="field"><label htmlFor="online-player-name">Your name</label><input id="online-player-name" readOnly={basicLaunch} value={props.onlineName} onChange={event => props.onOnlineName(event.target.value)} maxLength={24} placeholder="Your name" autoComplete="nickname" required /></div>}
       </div>
       {props.replacing && props.mode === 'local' && <p className="setup-replace-note">Starting a new game replaces your current local match.</p>}
       {props.error && <p className="form-error" role="alert">{props.error}</p>}
       <button className="button primary setup-start" type="submit" disabled={props.busy}>{props.busy ? 'Creating your room…' : props.mode === 'local' ? 'Start game' : 'Create private room'}<span aria-hidden="true">→</span></button>
-      <div className="setup-links"><button type="button" className="text-button" onClick={props.onJoin}>Have a room code? Join a friend</button>{props.onCancel && <button type="button" className="text-button setup-cancel" onClick={props.onCancel}>Back to game</button>}</div>
+      <div className="setup-links">{(!basicLaunch || props.mode==='online') && <button type="button" className="text-button" onClick={props.onJoin}>Have a room code? Join a friend</button>}{props.onCancel && <button type="button" className="text-button setup-cancel" onClick={props.onCancel}>Back to game</button>}</div>
     </fieldset>
   </form>
 }

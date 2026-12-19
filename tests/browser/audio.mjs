@@ -22,14 +22,13 @@ try {
   await page.goto(base);await page.evaluate(state=>{
     localStorage.setItem('sare-bhare.guest.v1',JSON.stringify({name:'Audio tester'}));
     localStorage.setItem('sare-bhare.local.v2',JSON.stringify({game:state,names:{P1:'One',P2:'Two'},started:true}));
-    localStorage.setItem('sare-bhare.coins.v1','robot');
   },initialGame());await page.reload();
   await page.locator('[data-point="0"]').click();assert.equal(await page.evaluate(()=>window.__voices.length),0,'Muted by default');
   await page.getByRole('button',{name:'Turn sound on'}).click();await page.waitForFunction(()=>window.__voices.length>0);assert.equal(await page.evaluate(()=>window.__contexts.length),1);
-  await page.evaluate(()=>window.__voices=[]);await page.locator('[data-point="8"]').click();await page.waitForFunction(()=>window.__voices.length===3);await page.waitForTimeout(400);assert.equal(await page.evaluate(()=>window.__voices.length),3,'A placement plays once');
-  await page.locator('[data-point="8"]').click();await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>window.__voices.length),3,'Illegal placement stays silent');
+  await page.evaluate(()=>window.__voices=[]);await page.locator('[data-point="8"]').click();await page.waitForFunction(()=>window.__voices.length>0);await page.waitForTimeout(400);const placeVoices=await page.evaluate(()=>window.__voices.length);await page.waitForTimeout(400);assert.equal(await page.evaluate(()=>window.__voices.length),placeVoices,'A placement plays once');
+  await page.locator('[data-point="8"]').click();await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>window.__voices.length),placeVoices,'Illegal placement stays silent');
   await page.getByRole('button',{name:'Turn sound off'}).click();assert.equal(await page.evaluate(()=>window.__contexts[0].state),'suspended');
-  await page.locator('[data-point="1"]').click();assert.equal(await page.evaluate(()=>window.__voices.length),3);
+  await page.locator('[data-point="1"]').click();assert.equal(await page.evaluate(()=>window.__voices.length),placeVoices);
   await page.reload();assert.equal(await page.getByRole('button',{name:'Turn sound on'}).count(),1);assert.equal(await page.evaluate(()=>window.__voices.length),0,'Restored game stays silent');
   await page.getByRole('button',{name:'Turn sound on'}).click();await page.waitForFunction(()=>window.__voices.length>0);await page.reload();assert.equal(await page.getByRole('button',{name:'Turn sound off'}).count(),1);assert.equal(await page.evaluate(()=>window.__voices.length),0,'Enabled preference persists without autoplaying the saved board');
   console.log('PASS audio: gesture unlock, single context, mute, stored preference, no duplicate/illegal/restored move sounds');

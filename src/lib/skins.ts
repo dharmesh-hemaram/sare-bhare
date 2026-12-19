@@ -1,3 +1,4 @@
+import { COLLECTIONS } from './collections'
 /** Cosmetic materials and motion are independent of board rules and network state. */
 export const SKINS = [
   { id: 'manuscript', name: 'Manuscript', description: 'Lapis & aged gold · inspired by illuminated pages', material: 'carved', colors: { P1: 'Ivory', P2: 'Vermilion' }, motion: { duration: '360ms', easing: 'cubic-bezier(.2,.8,.25,1)' } },
@@ -13,6 +14,10 @@ export const SKINS = [
   { id: 'beach', name: 'Beach', description: 'Ocean surrounds · sandy paths · island landings', material: 'beach', colors: { P1: 'Pearl', P2: 'Coral' }, motion: { duration: '380ms', easing: 'cubic-bezier(.2,.8,.25,1)' } },
   { id: 'forest', name: 'Forest', description: 'Dense trees · forest trails · stump landings', material: 'forest', colors: { P1: 'Ivory', P2: 'Berry' }, motion: { duration: '380ms', easing: 'cubic-bezier(.2,.8,.25,1)' } },
   { id: 'buildings', name: 'Buildings', description: 'Raised buildings · roads · plaza landings', material: 'buildings', colors: { P1: 'Ivory', P2: 'Brick' }, motion: { duration: '380ms', easing: 'cubic-bezier(.2,.8,.25,1)' } },
+  ...COLLECTIONS.map(set => ({
+    id: set.id, name: set.name, description: set.detail, material: 'inlay',
+    colors: { P1: 'Pearl', P2: 'Ruby' }, motion: { duration: '380ms', easing: 'cubic-bezier(.2,.8,.25,1)' },
+  })),
 ] as const
 export type SkinId = typeof SKINS[number]['id']
 
@@ -23,5 +28,14 @@ export const COIN_STYLES = [
   { id: 'human', name: 'Humans', description: '3D people · walking arms and legs' },
   { id: 'bird', name: 'Birds', description: '3D birds · wingbeats and landing motion' },
   { id: 'skull', name: 'Skulls', description: '3D skulls · a hovering, swirling glide' },
+  ...COLLECTIONS.map(set => ({ id: set.coin, name: set.title, description: set.motion })),
 ] as const
 export type CoinStyle = typeof COIN_STYLES[number]['id']
+
+/**
+ * The game ships one look: the Woodland board with classic coins. Every other board and
+ * coin stays in the code; set STYLE_CHOICE to true to bring back the Board & stones picker.
+ */
+export const STYLE_CHOICE: boolean = false
+export const FIXED_SKIN: SkinId = 'wood'
+export const FIXED_COIN: CoinStyle = 'classic'

@@ -222,3 +222,49 @@
 .app[data-theme='manuscript'] .setup-fields .field label,
 .app[data-theme='manuscript'] .setup-links .text-button { color: #80623b; }
 .match-history > summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; }
+
+/* First-visit quick start: one Play button, the full setup behind Change game. */
+.quick-start { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.quick-start .quick-play { min-height: 58px; font-size: 16px; letter-spacing: .02em; }
+.quick-meta { color: #8b957f; font-size: 12px; line-height: 1.5; }
+.quick-change { font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.app[data-theme='manuscript'] .quick-meta { color: #8b714b; }
+
+/* One-time teaching tip, shown in the toolbar slot above the board. */
+.board-tip { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; height: 100%; min-height: 0; padding: 3px 4px 3px 11px; border-radius: 8px; background: #214735; color: #f3f5e9; font-size: 11px; line-height: 1.25; animation: notice-enter 170ms ease-out; }
+.board-tip span { flex: 1; min-width: 0; }
+.board-tip .icon-button { flex: none; width: 24px; height: 24px; border: 0; color: #d8e5c8; }
+.app[data-theme='manuscript'] .board-tip { background: #172440; color: #f1e0b6; }
+
+/* Finished local game: rematch first, then a way back to setup. */
+.turn-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 13px; }
+.turn-card .turn-actions .button { margin-top: 0; }
+.turn-actions .text-button { font-size: 11px; }
+@media (max-width:800px) and (orientation:portrait), (max-height:600px) {
+  .match-page .turn-card.complete .turn-actions { flex: none; flex-wrap: nowrap; gap: 8px; margin: 0; }
+  .match-page .turn-card.complete .turn-actions .text-button { font-size: 10px; white-space: nowrap; }
+}
+.match-toolbar .style-trigger.compact { flex: none; }
+.match-toolbar .style-trigger.compact span { display: none; }
+
+/* A short burst over the board when you win. */
+.board-slot { position: relative; }
+.celebration { position: absolute; inset: 0; z-index: 30; overflow: visible; pointer-events: none; }
+.celebration i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 2px; background: #ffc533; box-shadow: 0 1px 2px #0000002e; opacity: 0; animation: celebrate-burst 1.6s cubic-bezier(.15,.7,.3,1) var(--t) forwards; }
+.celebration i[data-tone='1'] { border-radius: 50%; background: #3fc4a8; }
+.celebration i[data-tone='2'] { width: 8px; height: 16px; margin: -8px -4px; background: #ff5b6e; }
+@keyframes celebrate-burst {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); }
+  12%, 70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1cqmin)) rotate(200deg) scale(1); }
+}
+.turn-card.celebrate { animation: celebrate-card .8s ease-out 2; }
+@keyframes celebrate-card { 0% { box-shadow: 0 0 0 0 #ffcf5a99; } 100% { box-shadow: 0 0 0 14px #ffcf5a00; } }
+@media (prefers-reduced-motion: reduce) {
+  .celebration { display: none; }
+  .turn-card.celebrate { animation: none; }
+}
+.match-meta { flex-wrap: nowrap; min-width: 0; }
+.match-meta > span { white-space: nowrap; }
+.match-meta > .match-score { color: #526c45; font-weight: 600; }
+.app[data-theme='manuscript'] .match-meta > .match-score { color: #dfc58a; }

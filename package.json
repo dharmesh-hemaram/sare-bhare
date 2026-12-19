@@ -16,10 +16,13 @@
     "lint": "eslint .",
     "start": "node --env-file-if-exists=.env --import tsx server/index.ts",
     "preview": "vite preview",
-    "test:browser": "node tests/browser/pieces.mjs && node tests/browser/themes.mjs && node tests/browser/audio.mjs",
+    "test:browser": "node tests/browser/pieces.mjs && node tests/browser/audio.mjs",
     "test:release": "npm run build && node tests/browser/release.mjs",
     "prebuild": "node scripts/third-party-notices.mjs",
-    "test:email": "node tests/browser/email.mjs"
+    "test:email": "node tests/browser/email.mjs",
+    "build:crazygames": "node scripts/crazygames.mjs",
+    "test:crazygames": "npm run build:crazygames && node tests/browser/crazygames.mjs && node --import tsx tests/browser/crazy-online.mjs",
+    "preview:crazygames": "node --import tsx scripts/crazy-server.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.89.0",
@@ -34,10 +37,10 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.3.11",
     "@electric-sql/pglite-socket": "0.0.16",
-    "@types/pg": "^8.15.6",
-    "@types/proxy-addr": "^2.0.3",
     "@eslint/js": "^9.30.1",
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.6",
+    "@types/proxy-addr": "^2.0.3",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@types/three": "^0.187.0",

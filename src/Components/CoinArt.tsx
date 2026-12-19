@@ -1,8 +1,14 @@
+import { coinSet } from '../lib/collections'
+import { emblems } from '../lib/emblems'
 import type { CoinStyle } from '../lib/skins'
 
 /** Every motif fits the same coin silhouette and has identical game behavior. */
 export function CoinArt({ kind }: { kind: CoinStyle }) {
   if (kind === 'classic') return null
+  const set=coinSet(kind)
+  if(set) return <svg className="coin-art" viewBox="-12 -12 24 24" aria-hidden="true">
+    <path d={emblems[set.id]} fill="currentColor" fillRule="evenodd"/>
+  </svg>
   return <svg className={`coin-art motif-${kind}`} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {kind === 'animal' && <><path d="M7 13 5 5l8 5a12 12 0 0 1 6 0l8-5-2 8c5 13-23 17-18 0Z"/><path d="m5 19-4-1m5 5-4 1m24-5 5-1m-5 5 4 1M14 22l2 2 2-2"/><circle cx="11" cy="16" r="1" fill="currentColor"/><circle cx="21" cy="16" r="1" fill="currentColor"/></>}
     {kind === 'robot' && <><rect x="5" y="8" width="22" height="19" rx="5"/><path d="M16 8V3m-2 0h4M5 17H2m25 0h3M11 22h10"/><g className="robot-eyes"><circle cx="11" cy="15" r="2" fill="currentColor"/><circle cx="21" cy="15" r="2" fill="currentColor"/></g></>}

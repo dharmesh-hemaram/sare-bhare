@@ -1,3 +1,4 @@
+import { COLLECTIONS, type Collection } from './collections'
 import type { SkinId } from './skins'
 
 export interface SceneTheme {
@@ -6,7 +7,12 @@ export interface SceneTheme {
   landing: 'pedestal' | 'dock' | 'basalt' | 'stone' | 'stump' | 'island' | 'plaza'
   ground: string; edge: string; path: string; bank: string; pad: string; accent: string; vegetation: string
 }
+const inlaidBoards = Object.fromEntries<SceneTheme>(COLLECTIONS.map(set => [set.id, {
+  ...set, terrain: 'formal', route: 'inlay', landing: 'pedestal', vegetation: set.ornament,
+} satisfies SceneTheme])) as Record<Collection['id'], SceneTheme>
+
 export const SCENE_THEMES: Record<SkinId, SceneTheme> = {
+  ...inlaidBoards,
   manuscript: { terrain:'formal', route:'inlay', landing:'pedestal', ground:'#af8246', edge:'#684528', path:'#efd39a', bank:'#75502e', pad:'#d6b77b', accent:'#f7dfa4', vegetation:'#aa8746' },
   classic: { terrain:'formal', route:'inlay', landing:'pedestal', ground:'#d5dfcf', edge:'#8d9f89', path:'#7c9376', bank:'#b2c1a7', pad:'#e8ecdc', accent:'#c6d7b9', vegetation:'#92a582' },
   wood: { terrain:'formal', route:'inlay', landing:'pedestal', ground:'#b99057', edge:'#64492f', path:'#654729', bank:'#d3b077', pad:'#d7b481', accent:'#e6c593', vegetation:'#936d42' },

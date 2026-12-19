@@ -15,11 +15,11 @@ export class PieceLayer {
   private previous:GameState|null=null
   private reduced=false
   private selected:number|null=null
-  private scene:THREE.Scene
+  private scene:THREE.Object3D
   private colors:Record<Player,string>
   private wake:()=>void
   private host:HTMLElement
-  constructor(scene:THREE.Scene,colors:Record<Player,string>,wake:()=>void,host:HTMLElement){this.scene=scene;this.colors=colors;this.wake=wake;this.host=host}
+  constructor(scene:THREE.Object3D,colors:Record<Player,string>,wake:()=>void,host:HTMLElement){this.scene=scene;this.colors=colors;this.wake=wake;this.host=host}
   private remove(actor:Actor){this.scene.remove(actor.model.root);for(const m of actor.model.materials)m.dispose();this.actors.delete(actor.id)}
   private clear(){for(const a of this.actors.values())this.remove(a)}
   sync(game:GameState,selected:number|null,style:CoinStyle,reduced:boolean,now=performance.now()) {
@@ -72,7 +72,7 @@ export class PieceLayer {
       if(motion.phase==='capture')m.root.position.copy(motion.from).add(new THREE.Vector3(0,p.lift,0))
     }else m.root.position.y=0
     m.root.scale.setScalar(motion?p.scale:1)
-    m.body.position.y=(motion?.phase==='move'?p.lift:0)+idleLift
+    m.body.position.y=(m.body.userData.pivot ?? 0)+(motion?.phase==='move'?p.lift:0)+idleLift
     const direction=motion?.phase==='move'?Math.atan2(motion.to.x-motion.from.x,motion.to.z-motion.from.z):0
     m.body.rotation.set(p.pitch-(this.style==='classic'?0:.12),direction*Math.sin(Math.PI*t),p.roll)
     m.head.rotation.x=idle&&this.style==='human'?Math.sin(now*.003)*.06:0
@@ -81,11 +81,13 @@ export class PieceLayer {
       const sign=this.style==='animal'?(index<2?1:-1):(index%2?1:-1)*(index<2?1:-1)
       limb.rotation.x=p.stride*sign*(this.style==='robot'?.42:.62)
     })
-    m.wings.forEach((wing,index)=>{wing.rotation.z=p.wing*(index===0?-1:1)})
+    m.wings.forEach((wing,index)=>{wing.rotation.z=p.wing*(index%2===0?-1:1)})
     if(m.tail)m.tail.rotation.y=p.stride*.25+(idle?Math.sin(now*.004)*.16:0)
     for(const material of m.materials){const transparent=p.opacity<1||material===m.shadow.material;if(material.transparent!==transparent){material.transparent=transparent;material.needsUpdate=true}material.opacity=p.opacity}
     const shadow=m.shadow.material as THREE.MeshStandardMaterial;shadow.opacity=p.opacity*.18
     m.shadow.position.y=(.025-m.root.position.y)/p.scale;m.shadow.scale.setScalar(Math.max(.55,1-p.lift*.06))
+    // A raised socket must not hide the selection or mill highlight.
+    if(this.scene.position.y>0)m.halo.scale.setScalar(1.23)
     m.halo.visible=(a.selected||a.mill)&&!a.captured
     const halo=m.halo.material as THREE.MeshStandardMaterial;halo.color.set(a.mill?'#f4d47b':'#d3eda5')
     if(idle&&this.style==='robot'){const pulse=.7+Math.sin(now*.005)*.2;halo.emissiveIntensity=pulse}
